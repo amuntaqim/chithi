@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>দূরাগত বাতাসের চিঠি</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#2f86e3">
+  <script>
+    (function () {
+      var t = null; try { t = localStorage.getItem('chithi.theme'); } catch (e) {}
+      if (!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/noto-serif-bengali-bengali-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ============ হোম + পাসওয়ার্ড ============ -->
+  <section id="home" class="home" aria-label="হোম">
+    <h1 class="sr-only">দূরাগত বাতাসের চিঠি</h1>
+    <button id="themeHome" class="ibtn theme-toggle home-theme" type="button"></button>
+    <button id="lockBtn" class="btn btn-ghost lock" type="button" hidden>লক করুন</button>
+
+    <div class="home-inner">
+      <img class="title-art" src="assets/title.webp" width="1100" height="1232" alt="দূরাগত বাতাসের চিঠি">
+
+      <form id="gate" class="gate" autocomplete="off">
+        <label class="sr-only" for="pw">পাসওয়ার্ড</label>
+        <input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" required>
+        <button class="btn btn-primary" type="submit">প্রবেশ করুন</button>
+        <label class="remember"><input type="checkbox" id="remember"> এই ডিভাইসে ৩০ দিন মনে রাখুন</label>
+        <p id="gateMsg" class="gate-msg" role="alert"></p>
+      </form>
+
+      <nav id="homeNav" class="home-nav" aria-label="মূল মেনু" hidden>
+        <button id="goWrite" class="btn btn-primary" type="button" data-ico="pen">চিঠি লিখুন</button>
+        <button id="goList" class="btn btn-light" type="button" data-ico="mail">আমার চিঠি <span class="count" id="homeCount">০</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ============ লেখার জায়গা ============ -->
+  <section id="app" class="app" aria-label="চিঠি লেখার জায়গা" hidden>
+    <header class="appbar">
+      <div class="appbar-in">
+        <button id="backBtn" class="ibtn" type="button" aria-label="ফিরে যান" title="ফিরে যান" data-ico="back"></button>
+        <div class="doc"><b id="docTitle">নতুন চিঠি</b><span id="wordCount">০ শব্দ</span></div>
+        <button id="themeApp" class="ibtn theme-toggle" type="button"></button>
+        <button id="newBtn" class="hbtn" type="button" data-ico="plus" title="নতুন চিঠি"><span class="lbl">নতুন চিঠি</span></button>
+        <button id="listBtn" class="hbtn dark" type="button" data-ico="mail" title="আমার চিঠি"><span class="lbl">আমার চিঠি</span></button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="side-left">
+        <div id="toolbar" class="panel toolbar" role="toolbar" aria-label="লেখার সরঞ্জাম"></div>
+      </aside>
+
+      <div class="sheet-wrap">
+        <article id="paper" class="paper p-letter">
+          <div class="deco deco-top" aria-hidden="true"></div>
+          <div class="deco deco-bottom" aria-hidden="true"></div>
+          <div class="content">
+            <div id="fDate" class="fld f-date" contenteditable="true" spellcheck="false" data-ph="তারিখ"></div>
+            <div id="fSal" class="fld f-sal" contenteditable="true" spellcheck="false" data-ph="প্রিয় …,"></div>
+            <div id="fBody" class="fld f-body" contenteditable="true" spellcheck="false" data-ph="এখানে মনের কথা লিখুন…"></div>
+            <div id="fClose" class="fld f-close" contenteditable="true" spellcheck="false" data-ph="ইতি, …"></div>
+          </div>
+        </article>
+      </div>
+
+      <aside class="side-right">
+        <section class="panel organize" aria-label="গুছিয়ে রাখুন">
+          <h3 class="panel-h">গুছিয়ে রাখুন</h3>
+          <label class="field"><span>ফোল্ডার</span><select id="folderSel" class="sel"></select></label>
+          <button id="favBtn" class="abtn" type="button" aria-pressed="false" data-ico="star">প্রিয় চিঠি</button>
+        </section>
+
+        <section class="panel papers" aria-label="কাগজের ধরন">
+          <h3 class="panel-h">কাগজ</h3>
+          <div class="tiles" role="group" aria-label="কাগজের ধরন">
+            <button class="paper-tile" type="button" data-k="letter" aria-pressed="true"><span class="sw-t t-letter">আ</span><span class="tl">আকাশি</span></button>
+            <button class="paper-tile" type="button" data-k="plain" aria-pressed="false"><span class="sw-t t-plain">আ</span><span class="tl">সাদা</span></button>
+            <button class="paper-tile" type="button" data-k="lined" aria-pressed="false"><span class="sw-t t-lined">আ</span><span class="tl">রুল টানা</span></button>
+            <button class="paper-tile" type="button" data-k="night" aria-pressed="false"><span class="sw-t t-night">আ</span><span class="tl">রাত</span></button>
+          </div>
+        </section>
+
+        <footer class="actions">
+          <h3 class="panel-h">চিঠি</h3>
+          <div class="btns">
+            <button id="saveBtn" class="abtn primary" type="button" data-ico="save">সংরক্ষণ</button>
+            <button id="pdfBtn" class="abtn" type="button" data-ico="down">PDF</button>
+            <button id="jpgBtn" class="abtn" type="button" data-ico="image">JPG</button>
+            <button id="delBtn" class="abtn danger" type="button" data-ico="trash">মুছুন</button>
+          </div>
+          <div class="stat"><span id="status">অসংরক্ষিত</span><span id="syncState">—</span></div>
+        </footer>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ লাইব্রেরি: গোছানো চিঠির তালিকা ============ -->
+  <section id="lib" class="lib" aria-label="আমার চিঠি" hidden>
+    <div class="lib-shell">
+
+      <aside class="lib-side" aria-label="মেনু">
+        <div class="acct">
+          <span class="logo" data-ico="mail"></span>
+          <div class="acct-t"><b>দূরাগত বাতাসের চিঠি</b><small id="libSync">—</small></div>
+          <button id="libHome" class="ibtn" type="button" data-ico="home" aria-label="হোম" title="হোম"></button>
+        </div>
+
+        <nav class="side-nav">
+          <h4 class="side-h">সংগ্রহ</h4>
+          <div id="navMain"></div>
+
+          <div class="side-h row">
+            <button id="foldToggle" class="fold-toggle" type="button" aria-expanded="true"><span class="chev" data-ico="chev"></span>ফোল্ডার</button>
+            <button id="addFolder" class="ibtn sm" type="button" data-ico="plus" aria-label="নতুন ফোল্ডার" title="নতুন ফোল্ডার"></button>
+          </div>
+          <div id="folderNav"></div>
+        </nav>
+
+        <div class="side-foot">
+          <h4 class="side-h">সহায়ক</h4>
+          <button id="themeLib" class="nav-item theme-toggle with-label" type="button"></button>
+          <button id="libLock" class="nav-item" type="button"><span class="nico" data-ico="lock"></span><span class="nm">লক করুন</span></button>
+        </div>
+      </aside>
+
+      <main class="lib-main">
+        <div class="lib-bar">
+          <button id="libBack" class="ibtn" type="button" data-ico="back" aria-label="হোম"></button>
+          <b>আমার চিঠি</b>
+          <button id="themeLibBar" class="ibtn theme-toggle" type="button"></button>
+        </div>
+
+        <header class="lib-head">
+          <div class="lib-title"><small id="libCrumb">লাইব্রেরি</small><h1 id="libTitle">সব চিঠি</h1></div>
+          <div class="lib-tools">
+            <label class="search"><span data-ico="search"></span><input id="libSearch" type="search" placeholder="চিঠি খুঁজুন…" autocomplete="off"><kbd>Ctrl K</kbd></label>
+            <select id="libSort" class="sel" aria-label="সাজানোর ধরন">
+              <option value="new">নতুন আগে</option><option value="old">পুরোনো আগে</option><option value="title">নাম অনুযায়ী</option>
+            </select>
+            <button id="libNew" class="hbtn dark" type="button" data-ico="plus"><span class="lbl">নতুন চিঠি</span></button>
+          </div>
+        </header>
+
+        <div id="chips" class="chips" role="tablist" aria-label="ফোল্ডার"></div>
+        <div id="libTop"></div>
+        <section class="lib-list">
+          <div class="sec-h"><h2 id="listTitle">চিঠিসমূহ</h2><span id="listCount"></span></div>
+          <div id="cards" class="cards"></div>
+        </section>
+      </main>
+
+      <aside id="detail" class="lib-detail" aria-label="চিঠির বিবরণ"><div id="detailBody" class="d-body"></div></aside>
+    </div>
+    <div id="detailScrim" class="scrim" hidden></div>
+  </section>
+
+  <!-- নিশ্চিতকরণ -->
+  <dialog id="dlg">
+    <form method="dialog">
+      <p id="dlgText"></p>
+      <div class="dlg-btns">
+        <button class="abtn" value="cancel">থাক</button>
+        <button id="dlgOk" class="abtn primary" value="ok">ঠিক আছে</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgName">
+    <form method="dialog">
+      <h3 id="nameTitle" class="dlg-h"></h3>
+      <input id="nameInput" class="name-input" type="text" maxlength="40" placeholder="ফোল্ডারের নাম" autocomplete="off">
+      <div id="nameColors" class="name-colors" role="group" aria-label="রঙ"></div>
+      <div class="dlg-btns rev">
+        <button class="abtn primary" value="ok">ঠিক আছে</button>
+        <button class="abtn" value="cancel">থাক</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
