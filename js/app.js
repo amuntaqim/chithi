@@ -51,7 +51,6 @@ const UI = {
   chevR:'<path d="m9 6 6 6-6 6"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
-  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'
 };
 const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${UI[n]}</svg>`;
@@ -70,7 +69,6 @@ function applyTheme(t) {
     b.title = label; b.setAttribute('aria-label', label);
   });
   syncThemeColor();
-  try { applySettings(); } catch {}
 }
 function syncThemeColor() {
   if (!themeMeta) return;
@@ -176,9 +174,6 @@ function lockUI() {
 async function lock() {
   if (hasAuth()) await syncNow();
   if ((getPending() || []).length && !await ask('কিছু পরিবর্তন এখনও সিঙ্ক হয়নি। লক করলে এই ডিভাইস থেকে সেগুলো মুছে যাবে। তবুও লক করবেন?', 'লক করুন')) return;
-  wipeLock();
-}
-function wipeLock() {
   [LS_LETTERS, LS_DRAFT, LS_PENDING].forEach(k => { try { localStorage.removeItem(k); } catch {} });
   clearToken(); newLetter(); setSync('—'); updateCount(); lockUI();
 }
@@ -276,7 +271,7 @@ setInterval(() => { if (!document.hidden) syncNow(); }, 60000);
 const paper = $('#paper');
 const fDate = $('#fDate'), fSal = $('#fSal'), fBody = $('#fBody'), fClose = $('#fClose');
 const FLDS = [fDate, fSal, fBody, fClose];
-let cur = { id: null, folder: '', fav: false, c: null, pc: {} }, dirty = false, paperStyle = 'letter';
+let cur = { id: null, folder: '', fav: false, c: null }, dirty = false, paperStyle = 'letter';
 let lastFld = fBody, savedRange = null;
 
 const PERIODS = h => h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকাল' : h < 20 ? 'সন্ধ্যা' : 'রাত';
@@ -288,30 +283,13 @@ function fmtTime(d = new Date()) {
   return `${PERIODS(h)} ${bn(h % 12 || 12)}:${m < 10 ? '০' + bn(m) : bn(m)}`;
 }
 
-const PAPERS = [
- ['letter','আকাশি','#f3f8fd','#2a2220'],['plain','সাদা','#fffdf9','#2a2220'],
- ['lined','রুল টানা','#fffdf9','#2a2220','none','','lines'],['grid','গ্রিড','#fffdf9','#2a2220','none','','grid'],
- ['dots','বিন্দু','#fffdf9','#2a2220','none','','dots'],['notebook','খাতা','#fffef6','#243044','none','','lines'],
- ['vintage','পুরোনো','#f0e2bd','#3b2a18','single','#9c7a45'],['kraft','বাদামি','#d2ad7a','#2b1d0e'],
- ['rose','গোলাপি','#fdeef1','#4a2330','double','#e58aa3'],['leaf','সবুজ','#eef6ea','#1f3a26','single','#6aa84f'],
- ['airmail','এয়ারমেইল','#fbf9f3','#2a2220','airmail','#d62f3b'],['classic','দাপ্তরিক','#ffffff','#1a1a1a','double','#1a1a1a'],
- ['dusk','গোধূলি','#ffd9c0','#4a2a2a'],['rain','বৃষ্টি','#e3eaf2','#20303f','single','#7f9ab5'],
- ['gold','সোনালী','#15120d','#f0dfb0','double','#c9a34a'],['night','রাত','#1c2130','#ece7df']];
-const SIZES_P = { a4: [794, '1055/1491'], a5: [600, '1055/1491'], letter: [794, '8.5/11'], card: [794, '3/2'], square: [640, '1/1'] };
-const LS_SET = 'chithi.settings.v1';
-const SD = { accent: '', defPaper: 'letter', name: '', autoDate: 1, autoClose: 0, closeP: 'ইতি', comma: 1, spell: 0, autosave: 60, pdfA4: 0, q: 2, lock: 0 };
-const S = { ...SD }; try { Object.assign(S, JSON.parse(localStorage.getItem(LS_SET)) || {}); } catch {}
-function setPaper(k) { paperStyle = PAPERS.some(p => p[0] === k) ? k : 'letter'; applyPaper(); }
-function applyPaper() {
-  const p = PAPERS.find(x => x[0] === paperStyle), c = cur.pc || {}, z = SIZES_P[c.size] || SIZES_P.a4, st = paper.style;
-  const set = (k, v) => (v == null || v === '') ? st.removeProperty(k) : st.setProperty(k, v);
-  paper.className = 'paper p-' + paperStyle;
-  set('--pbg', c.bg || p[2]); set('--ink', c.ink || p[3]); set('--frameC', c.frameC || p[5] || p[3]);
-  set('--pw', z[0] + 'px'); set('--ratio', z[1]); set('--fsm', c.fs ? c.fs / 100 : ''); set('--lhm', c.lh ? c.lh / 100 : ''); set('--mar', c.mar ? c.mar + '%' : '');
-  paper.dataset.frame = c.frame || p[4] || 'none'; paper.dataset.rule = c.rule || p[6] || 'none';
-  refreshPaperUI();
+function setPaper(k) {
+  paperStyle = k;
+  paper.classList.remove('p-letter', 'p-plain', 'p-lined', 'p-night'); paper.classList.add('p-' + k);
+  $$('.paper-tile').forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
-const snap = () => ({ id: cur.id, date: fDate.innerHTML, sal: fSal.innerHTML, body: fBody.innerHTML, close: fClose.innerHTML, paper: paperStyle, pc: cur.pc || {}, t: Date.now(), c: cur.c || Date.now(), folder: cur.folder || '', fav: !!cur.fav });
+$$('.paper-tile').forEach(b => b.addEventListener('click', () => { setPaper(b.dataset.k); markDirty(); }));
+const snap = () => ({ id: cur.id, date: fDate.innerHTML, sal: fSal.innerHTML, body: fBody.innerHTML, close: fClose.innerHTML, paper: paperStyle, t: Date.now(), c: cur.c || Date.now(), folder: cur.folder || '', fav: !!cur.fav });
 function cleanHTML(html) { // সার্ভার থেকে আসা লেখায় স্ক্রিপ্ট/ইভেন্ট অ্যাট্রিবিউট থাকলে বাদ
   const t = document.createElement('template'); t.innerHTML = html || '';
   t.content.querySelectorAll('script,iframe,object,embed,link,meta,style,form').forEach(n => n.remove());
@@ -323,7 +301,7 @@ function cleanHTML(html) { // সার্ভার থেকে আসা ল�
 }
 function restore(s) {
   fDate.innerHTML = cleanHTML(s.date); fSal.innerHTML = cleanHTML(s.sal); fBody.innerHTML = cleanHTML(s.body); fClose.innerHTML = cleanHTML(s.close);
-  cur.pc = { ...(s.pc || {}) }; setPaper(s.paper || 'letter'); cur.id = s.id || null;
+  setPaper(s.paper || 'letter'); cur.id = s.id || null;
   cur.folder = s.folder || ''; cur.fav = !!s.fav; cur.c = s.c || s.t || null; refreshOrganize();
 }
 const textOf = html => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent.trim(); };
@@ -331,7 +309,7 @@ function isEmpty() {
   return !textOf(fSal.innerHTML) && !textOf(fBody.innerHTML) && !textOf(fClose.innerHTML) && !fBody.querySelector('img');
 }
 function newLetter(folder = '') {
-  cur.id = null; cur.folder = folder; cur.fav = false; cur.c = null; refreshOrganize(); fDate.innerHTML = S.autoDate ? fmtDate() : ''; fSal.innerHTML = ''; fBody.innerHTML = ''; fClose.innerHTML = ''; cur.pc = {}; setPaper(S.defPaper); if (S.autoClose) setClose(S.closeP, false);
+  cur.id = null; cur.folder = folder; cur.fav = false; cur.c = null; refreshOrganize(); fDate.innerHTML = fmtDate(); fSal.innerHTML = ''; fBody.innerHTML = ''; fClose.innerHTML = '';
   dirty = false; refreshMeta(); saveDraft();
 }
 const saveDraft = () => { try { localStorage.setItem(LS_DRAFT, JSON.stringify({ ...snap(), dirty })); } catch {} };
@@ -352,15 +330,15 @@ function titleOf(s) {
   return t || 'শিরোনামহীন চিঠি';
 }
 
-async function save(silent) {
-  if (isEmpty()) { if (!silent) toast('আগে কিছু লিখুন'); return; }
+async function save() {
+  if (isEmpty()) { toast('আগে কিছু লিখুন'); return; }
   const list = loadAll(), s = snap();
   if (!s.id) s.id = uid();
   s.c = cur.c || s.t;
   const i = list.findIndex(x => x.id === s.id);
   if (i >= 0) list[i] = s; else list.unshift(s);
   if (storeAll(list)) {
-    addPending(s.id); cur.id = s.id; cur.c = s.c; dirty = false; saveDraft(); refreshMeta(); updateCount(); renderLibraryIfOpen(); if (!silent) toast('সংরক্ষিত হয়েছে'); syncNow();
+    addPending(s.id); cur.id = s.id; cur.c = s.c; dirty = false; saveDraft(); refreshMeta(); updateCount(); renderLibraryIfOpen(); toast('সংরক্ষিত হয়েছে'); syncNow();
   }
 }
 async function removeCurrent() {
@@ -387,7 +365,7 @@ FLDS.forEach((f, i) => {
     document.execCommand('insertText', false, t);
   });
   if (f === fSal) f.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); if (S.comma && f.textContent.trim() && !/[,،:!?]$/.test(f.textContent.trim())) f.textContent = f.textContent.trim() + ','; FLDS[i + 1].focus(); markDirty(); }
+    if (e.key === 'Enter') { e.preventDefault(); FLDS[i + 1].focus(); }
   });
 });
 document.addEventListener('selectionchange', () => {
@@ -442,7 +420,7 @@ const SECTIONS = [
   ['লেখা', [
     { p: 'size', h: '<span class="tx">আ</span>', l: 'মাপ', t: 'লেখার মাপ' },
     { c: 'bold', h: '<span class="tx">B</span>', l: 'গাঢ়', t: 'গাঢ়' },
-    { c: 'italic', h: '<span class="tx" style="font-style:italic">I</span>', l: 'বাঁকা', t: 'বাঁকা' },
+    { c: 'italic', h: '<span class="tx" style="font-style:italic;font-family:serif">I</span>', l: 'বাঁকা', t: 'বাঁকা' },
     { c: 'underline', h: '<span class="tx" style="text-decoration:underline">U</span>', l: 'দাগ', t: 'নিচে দাগ' },
     { c: 'strikeThrough', h: '<span class="tx" style="text-decoration:line-through">S</span>', l: 'কাটা', t: 'মাঝ দাগ' }]],
   ['রঙ', [
@@ -609,7 +587,7 @@ function refreshOrganize() {
   folderSel.innerHTML = '';
   folderSel.append(new Option('ফোল্ডারহীন', ''));
   fs.forEach(f => folderSel.append(new Option(f.name, f.id)));
-  folderSel.append(new Option('+ নতুন ফোল্ডার…', '__new'));
+  folderSel.append(new Option('＋ নতুন ফোল্ডার…', '__new'));
   folderSel.value = cur.folder || '';
   favBtn.setAttribute('aria-pressed', !!cur.fav); favBtn.classList.toggle('on', !!cur.fav);
 }
@@ -718,7 +696,7 @@ function renderLibrary() {
   const chips = $('#chips'); chips.innerHTML = '';
   [['dash', 'ড্যাশবোর্ড'], ['all', 'সব চিঠি'], ['fav', 'প্রিয়'], ['none', 'ফোল্ডারহীন'], ...folders.map(f => [f.id, f.name])].forEach(([k, l]) =>
     chips.append(h('button', { type: 'button', class: 'chip' + (lib.f === k ? ' on' : ''), text: l, onclick: () => setFilter(k) })));
-  chips.append(h('button', { type: 'button', class: 'chip add', text: '+ ফোল্ডার', onclick: createFolderFlow }));
+  chips.append(h('button', { type: 'button', class: 'chip add', text: '＋ ফোল্ডার', onclick: createFolderFlow }));
 
   // ড্যাশবোর্ড মোড
   const dash = lib.f === 'dash';
@@ -820,44 +798,97 @@ function renderDetail() {
         onclick: () => { const c = duplicateLetter(s.id); if (c) { updateCount(); lib.sel = c.id; renderLibrary(); toast('কপি তৈরি হয়েছে'); } } })));
 }
 
-/* ================= ড্যাশবোর্ড (কাজের) ================= */
+/* ================= ড্যাশবোর্ড ================= */
+const DAY_MS = 864e5;
+const dayIdx = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
+const dayDate = idx => { const u = new Date(idx * DAY_MS); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); };
 function greeting(d = new Date()) {
   const hr = d.getHours();
   return hr < 5 ? 'শুভ রাত্রি' : hr < 12 ? 'শুভ সকাল' : hr < 15 ? 'শুভ দুপুর' : hr < 18 ? 'শুভ বিকেল' : hr < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি';
 }
-function renderDashboard(L, folders, fm) {
-  const box = $('#dashView'); box.innerHTML = ''; const now = new Date();
+function renderDashboard(L, folders, fm, counts) {
+  const box = $('#dashView'); box.innerHTML = '';
+  const now = new Date(), today = dayIdx(now), created = x => new Date(x.c || x.t);
+
   box.append(h('header', { class: 'dash-head' },
     h('div', { class: 'dash-title' }, h('small', { text: fmtDate(now) }), h('h1', { text: greeting(now) })),
     h('button', { class: 'hbtn dark', type: 'button', html: ico('plus') + '<span class="lbl">নতুন চিঠি</span>', onclick: () => startNew('') })));
 
-  const last = [...L].sort((a, b) => b.t - a.t)[0];
-  const rs = !isEmpty() ? { tag: dirty ? 'অসংরক্ষিত খসড়া' : 'চলমান লেখা', t: titleOf({ sal: fSal.innerHTML, body: fBody.innerHTML }), s: textOf(fBody.innerHTML), go: () => { from = 'lib'; showView('app'); } }
-    : last ? { tag: 'সর্বশেষ চিঠি', t: plain(last).title, s: plain(last).body, go: () => openLetter(last.id) } : null;
-  box.append(rs
-    ? h('section', { class: 'panel resume' }, h('small', { text: rs.tag }), h('h2', { text: rs.t }), h('p', { text: rs.s.slice(0, 180) || '—' }),
-        h('button', { class: 'hbtn dark', type: 'button', html: ico('pen') + '<span>চালিয়ে লিখুন</span>', onclick: rs.go }))
-    : h('section', { class: 'panel resume' }, h('h2', { text: 'প্রথম চিঠিটি লিখুন' }), h('p', { text: 'নিচের টেমপ্লেট থেকে শুরু করুন, অথবা ফাঁকা পাতায় নিজের মতো লিখুন।' })));
+  if (!L.length) {
+    box.append(h('section', { class: 'panel dash-empty' }, h('span', { html: ico('mail') }), h('b', { text: 'এখনও কোনো চিঠি লেখা হয়নি' }),
+      h('p', { text: 'প্রথম চিঠিটি লিখে সংরক্ষণ করলেই এখানে আপনার লেখার হিসাব, অভ্যাস আর ফোল্ডার দেখা যাবে।' }),
+      h('button', { class: 'hbtn dark', type: 'button', text: 'চিঠি লিখুন', onclick: () => startNew('') })));
+    return;
+  }
 
-  box.append(h('section', { class: 'panel dcard' }, h('div', { class: 'sec-h' }, h('h2', { text: 'টেমপ্লেট থেকে শুরু' }), h('span', { text: 'কাগজসহ সাজানো' })),
-    h('div', { class: 'tpls' }, TPLS.map(t => { const p = PAPERS.find(x => x[0] === t.paper);
-      return h('button', { class: 'tpl', type: 'button', onclick: () => startTpl(t) },
-        h('span', { class: 'sw-t', style: `background:${p[2]};color:${p[3]}`, text: 'আ' }), h('b', { text: t.name }), h('small', { text: t.d })); }))));
+  // ---- সংখ্যা
+  const words = L.reduce((n, x) => n + plain(x).words, 0), favs = L.filter(x => x.fav).length;
+  const ym = d => d.getFullYear() * 12 + d.getMonth(), cm = ym(now);
+  const thisMonth = L.filter(x => ym(created(x)) === cm).length, lastMonth = L.filter(x => ym(created(x)) === cm - 1).length;
+  const diff = thisMonth - lastMonth;
+  const kpi = (icon, label, value, note, tone = '') => h('div', { class: 'kpi panel' },
+    h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-ico', html: ico(icon) }), h('small', { text: label })),
+    h('b', { text: value }), h('em', { class: 'kpi-note ' + tone, text: note }));
+  box.append(h('div', { class: 'kpis' },
+    kpi('mail', 'মোট চিঠি', bn(L.length), `${bn(folders.length)} টি ফোল্ডারে গোছানো`),
+    kpi('paper', 'মোট শব্দ', bn(words), `গড়ে ${bn(Math.round(words / L.length))} শব্দ প্রতি চিঠি`),
+    kpi('star', 'প্রিয় চিঠি', bn(favs), `মোট চিঠির ${bn(Math.round(favs / L.length * 100))}%`),
+    kpi('calendar', 'এই মাসে', bn(thisMonth),
+      diff > 0 ? `↑ গত মাসের চেয়ে ${bn(diff)} টি বেশি` : diff < 0 ? `↓ গত মাসের চেয়ে ${bn(-diff)} টি কম` : 'গত মাসের সমান', diff > 0 ? 'up' : diff < 0 ? 'down' : '')));
 
-  const row = s => { const p = plain(s), f = fm.get(effFolder(s, fm));
-    return h('button', { class: 'rec', type: 'button', onclick: () => openLetter(s.id) },
-      h('span', { class: 'rec-ico', html: ico('mail') }), h('span', { class: 'rec-t' }, h('b', { text: p.title }), h('small', { text: p.body || p.close || '—' })),
-      h('span', { class: 'rec-m' }, f ? h('span', { class: 'badge' }, h('i', { style: `background:${f.color}` }), f.name) : null, h('small', { text: fmtDate(new Date(s.t)) })),
-      h('span', { class: 'rec-go', html: ico('chevR') })); };
-  const card = (title, more, go, arr, empty) => h('section', { class: 'panel dcard' },
-    h('div', { class: 'sec-h' }, h('h2', { text: title }), h('button', { class: 'link', type: 'button', text: more, onclick: go })),
-    arr.length ? h('div', { class: 'rec-list' }, arr.map(row)) : h('p', { class: 'dash-note', text: empty }));
-  box.append(h('div', { class: 'dash-grid' },
-    card('সাম্প্রতিক চিঠি', 'সব দেখুন', () => setFilter('all'), [...L].sort((a, b) => b.t - a.t).slice(0, 5), 'এখনও কোনো চিঠি সংরক্ষণ করা হয়নি।'),
-    card('প্রিয় চিঠি', 'সব দেখুন', () => setFilter('fav'), L.filter(x => x.fav).sort((a, b) => b.t - a.t).slice(0, 5), 'চিঠিতে তারা চাপলে এখানে থাকবে।')));
-  box.append(h('section', { class: 'panel dcard' }, h('div', { class: 'sec-h' }, h('h2', { text: 'ফোল্ডার' }), h('button', { class: 'link', type: 'button', text: '+ নতুন', onclick: createFolderFlow })),
-    folders.length ? h('div', { class: 'chips-row' }, folders.map(f => h('button', { class: 'chip', type: 'button', onclick: () => setFilter(f.id) }, h('i', { class: 'fd', style: `background:${f.color}` }), f.name)))
-      : h('p', { class: 'dash-note', text: 'চিঠি গুছিয়ে রাখতে ফোল্ডার বানান — যেমন “বন্ধুদের”, “পুরোনো দিন”।' })));
+  // ---- সাপ্তাহিক ধারা (শেষ ১২ সপ্তাহ)
+  const weeks = Array(12).fill(0);
+  L.forEach(x => { const age = Math.floor((today - dayIdx(created(x))) / 7); if (age >= 0 && age < 12) weeks[11 - age]++; });
+  const wmax = Math.max(1, ...weeks), wsum = weeks.reduce((a, b) => a + b, 0);
+  const activity = h('section', { class: 'panel dcard' },
+    h('div', { class: 'sec-h' }, h('h2', { text: 'লেখার ধারা' }), h('span', { text: `শেষ ১২ সপ্তাহে ${bn(wsum)} টি` })),
+    h('div', { class: 'chart' }, weeks.map((n, i) => h('div', { class: 'col' + (i === 11 ? ' now' : ''), title: `${bn(n)} টি চিঠি` },
+      h('span', { class: 'v', text: n ? bn(n) : '' }), h('i', { style: `height:${n ? Math.max(8, Math.round(n / wmax * 100)) : 3}%` })))),
+    h('div', { class: 'axis' }, h('span', { text: '১২ সপ্তাহ আগে' }), h('span', { text: 'এই সপ্তাহ' })));
+
+  // ---- অভ্যাস: স্ট্রিক ও হিটম্যাপ
+  const act = new Map();
+  L.forEach(x => { const a = dayIdx(created(x)), b = dayIdx(new Date(x.t)); act.set(a, (act.get(a) || 0) + 1); if (b !== a) act.set(b, (act.get(b) || 0) + 1); });
+  let streak = 0, d = act.has(today) ? today : today - 1;
+  while (act.has(d)) { streak++; d--; }
+  const ds = [...act.keys()].sort((a, b) => a - b); let best = 0, run = 0;
+  ds.forEach((k, i) => { run = i && k === ds[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run); });
+  const WEEKS = 16, start = today - now.getDay() - (WEEKS - 1) * 7, cells = [];
+  for (let c = 0; c < WEEKS; c++) for (let r = 0; r < 7; r++) {
+    const idx = start + c * 7 + r, n = act.get(idx) || 0;
+    cells.push(idx > today ? h('i', { class: 'cell fut' }) : h('i', { class: 'cell l' + (n >= 3 ? 3 : n), title: `${fmtDate(dayDate(idx))} — ${bn(n)} টি` }));
+  }
+  const habit = h('section', { class: 'panel dcard' },
+    h('div', { class: 'sec-h' }, h('h2', { text: 'লেখার অভ্যাস' }), h('span', { text: `সর্বোচ্চ ${bn(best)} দিন টানা` })),
+    h('div', { class: 'streak' }, h('span', { class: 'flame', html: ico('flame') }), h('b', { text: bn(streak) }), h('span', { text: streak ? 'দিন টানা লেখা' : 'আজ একটি চিঠি লিখে শুরু করুন' })),
+    h('div', { class: 'heat', role: 'img', 'aria-label': 'শেষ ১৬ সপ্তাহের লেখার ক্যালেন্ডার' }, cells),
+    h('div', { class: 'legend' }, h('span', { text: 'কম' }), h('i', { class: 'cell l0' }), h('i', { class: 'cell l1' }), h('i', { class: 'cell l2' }), h('i', { class: 'cell l3' }), h('span', { text: 'বেশি' })));
+
+  // ---- সাম্প্রতিক চিঠি
+  const recent = [...L].sort((a, b) => b.t - a.t).slice(0, 5);
+  const recentCard = h('section', { class: 'panel dcard' },
+    h('div', { class: 'sec-h' }, h('h2', { text: 'সাম্প্রতিক চিঠি' }), h('button', { class: 'link', type: 'button', text: 'সব দেখুন', onclick: () => setFilter('all') })),
+    h('div', { class: 'rec-list' }, recent.map(s => {
+      const p = plain(s), f = fm.get(effFolder(s, fm));
+      return h('button', { class: 'rec', type: 'button', onclick: () => openLetter(s.id) },
+        h('span', { class: 'rec-ico', html: ico('mail') }),
+        h('span', { class: 'rec-t' }, h('b', { text: p.title }), h('small', { text: p.body || p.close || '—' })),
+        h('span', { class: 'rec-m' }, f ? h('span', { class: 'badge' }, h('i', { style: `background:${f.color}` }), f.name) : null, h('small', { text: fmtDate(new Date(s.t)) })),
+        h('span', { class: 'rec-go', html: ico('chevR') }));
+    })));
+
+  // ---- ফোল্ডারের ভাগ
+  const rows = folders.map(f => ({ id: f.id, name: f.name, color: f.color, n: counts.get(f.id) || 0 }));
+  if (counts.get('')) rows.push({ id: 'none', name: 'ফোল্ডারহীন', color: 'var(--muted)', n: counts.get('') });
+  const fmax = Math.max(1, ...rows.map(r => r.n));
+  const folderCard = h('section', { class: 'panel dcard' },
+    h('div', { class: 'sec-h' }, h('h2', { text: 'ফোল্ডার' }), h('button', { class: 'link', type: 'button', text: '＋ নতুন', onclick: createFolderFlow })),
+    rows.length ? h('div', { class: 'fbars' }, rows.map(r => h('button', { class: 'fbar', type: 'button', onclick: () => setFilter(r.id) },
+      h('span', { class: 'fb-top' }, h('i', { style: `background:${r.color}` }), h('b', { text: r.name }), h('small', { text: `${bn(r.n)} টি` })),
+      h('span', { class: 'fb-track' }, h('em', { style: `width:${Math.max(4, Math.round(r.n / fmax * 100))}%;background:${r.color}` })))))
+      : h('p', { class: 'dash-note', text: 'চিঠি গুছিয়ে রাখতে ফোল্ডার বানান — যেমন “বন্ধুদের”, “পুরোনো দিন”।' }));
+
+  box.append(h('div', { class: 'dash-grid' }, activity, habit, recentCard, folderCard));
 }
 
 /* খোলা / নতুন */
@@ -886,7 +917,7 @@ $('#libHome').addEventListener('click', () => { closeDetail(); showView('home');
 $('#libBack').addEventListener('click', () => { closeDetail(); showView('home'); });
 $('#libLock').addEventListener('click', lock);
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { exitFocus(); closePops(); closeMenu(); if (libVisible() && detail.classList.contains('open')) closeDetail(); }
+  if (e.key === 'Escape') { closePops(); closeMenu(); if (libVisible() && detail.classList.contains('open')) closeDetail(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !$('#app').hidden) { e.preventDefault(); save(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && libVisible()) { e.preventDefault(); $('#libSearch').focus(); $('#libSearch').select(); }
 });
@@ -919,7 +950,7 @@ async function renderCanvas() {
 
   const clone = paper.cloneNode(true);
   clone.removeAttribute('id'); clone.classList.add('exporting');
-  clone.style.cssText += `width:${W}px;height:${H}px;--fs:${fs};margin:0;`;
+  clone.style.cssText = `width:${W}px;height:${H}px;--fs:${fs};margin:0;`;
   $$('.fld', clone).forEach(f => {
     f.removeAttribute('contenteditable'); f.removeAttribute('data-ph'); f.removeAttribute('id');
     const empty = !f.textContent.trim() && !f.querySelector('img');
@@ -929,7 +960,7 @@ async function renderCanvas() {
   const xhtml = new XMLSerializer().serializeToString(clone);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`
     + `<foreignObject x="0" y="0" width="${W}" height="${H}">`
-    + `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${H}px;--font:'Noto Serif Bengali';font-family:'Noto Serif Bengali';color:#2a2220">`
+    + `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${H}px;font-family:'Noto Serif Bengali',serif;color:#2a2220">`
     + `<style><![CDATA[${css}]]></style>${xhtml}</div></foreignObject></svg>`;
 
   const img = new Image();
@@ -937,7 +968,7 @@ async function renderCanvas() {
     img.onload = res; img.onerror = () => rej(new Error('svg'));
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   });
-  const scale = Math.max(1, Math.min(Math.max(+S.q, 1800 / W), 3, 16000 / H));
+  const scale = Math.max(1, Math.min(Math.max(2, 1800 / W), 3, 16000 / H));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
   const ctx = canvas.getContext('2d');
@@ -960,17 +991,10 @@ async function exportAs(kind) {
       canvas.toBlob(b => { const u = URL.createObjectURL(b); download(u, `chithi-${stamp()}.jpg`); setTimeout(() => URL.revokeObjectURL(u), 4000); }, 'image/jpeg', 0.95);
     } else {
       if (!window.jspdf) throw new Error('lib');
-      const wp = w * 0.75, hp = h * 0.75, data = canvas.toDataURL('image/jpeg', 0.93);
-      if (S.pdfA4) { // A4 পাতা; লেখা লম্বা হলে একাধিক পাতা
-        const pw = 595.28, ph = 841.89, th = hp * pw / wp, n = Math.max(1, Math.ceil(th / ph - 0.02));
-        const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4', compress: true });
-        for (let i = 0; i < n; i++) { if (i) pdf.addPage(); pdf.addImage(data, 'JPEG', 0, -i * ph, pw, th); }
-        pdf.save(`chithi-${stamp()}.pdf`);
-      } else {
-        const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: [wp, hp], orientation: hp >= wp ? 'p' : 'l', compress: true });
-        pdf.addImage(data, 'JPEG', 0, 0, wp, hp);
-        pdf.save(`chithi-${stamp()}.pdf`);
-      }
+      const wp = w * 0.75, hp = h * 0.75; // px → pt; পাতার মাপ লেখার দৈর্ঘ্য অনুযায়ী বাড়ে
+      const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: [wp, hp], orientation: hp >= wp ? 'p' : 'l', compress: true });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, wp, hp);
+      pdf.save(`chithi-${stamp()}.pdf`);
     }
     hideToast(); toast('ডাউনলোড শুরু হয়েছে');
   } catch (err) {
@@ -992,187 +1016,13 @@ $('#newBtn').addEventListener('click', async () => {
   if (!await confirmDiscard()) return;
   newLetter(cur.folder); fSal.focus(); toast('নতুন চিঠি');
 });
-$('#saveBtn').addEventListener('click', () => save());
+$('#saveBtn').addEventListener('click', save);
 $('#delBtn').addEventListener('click', removeCurrent);
 $('#pdfBtn').addEventListener('click', () => exportAs('pdf'));
 $('#jpgBtn').addEventListener('click', () => exportAs('jpg'));
 
-
-/* ================= লেখার সহায়ক · টেমপ্লেট · সেটিংস ================= */
-const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-const SALS = ['প্রিয়', 'স্নেহের', 'শ্রদ্ধেয়', 'প্রিয়তম', 'জনাব', 'মান্যবর'];
-const CLOSES = ['ইতি', 'তোমারই', 'শুভকামনায়', 'ভালোবাসাসহ', 'বিনীত নিবেদক', 'প্রণামান্তে'];
-const PHRASES = {
-  'শুরু': ['কেমন আছো? অনেকদিন তোমার খবর পাইনি।', 'আশা করি ভালো আছো, আমিও ভালো আছি।', 'আজ হঠাৎ তোমার কথা খুব মনে পড়ল।', 'দীর্ঘদিন পর কলম ধরলাম।'],
-  'ধন্যবাদ': ['তোমার পাশে থাকার জন্য অসংখ্য ধন্যবাদ।', 'তোমার সহযোগিতার কথা আমি কখনও ভুলব না।', 'কৃতজ্ঞতার শেষ নেই।'],
-  'ক্ষমা': ['আমার ভুলের জন্য আমি সত্যিই দুঃখিত।', 'আমাকে ক্ষমা করে দিও।', 'তোমাকে কষ্ট দেওয়ার কোনো ইচ্ছা আমার ছিল না।'],
-  'শুভকামনা': ['তোমার জন্য রইল অনেক শুভকামনা।', 'ভালো থেকো, সুস্থ থেকো।', 'সবসময় হাসিখুশি থেকো।'],
-  'শেষ': ['সময় পেলে চিঠি লিখো।', 'তোমার উত্তরের অপেক্ষায় রইলাম।', 'সবাইকে আমার ভালোবাসা জানিও।']
-};
-const TPLS = [
-  { name: 'প্রিয়জনকে', d: 'কুশল ও মনের কথা', paper: 'letter', sal: 'প্রিয় …,', body: ['কেমন আছো? অনেকদিন তোমার খবর পাইনি, তাই মনটা একটু অস্থির ছিল।', 'আমরা এখানে মোটামুটি ভালো আছি। …', 'তোমার কথা খুব মনে পড়ে। সময় পেলে চিঠি লিখো।'], close: 'ইতি' },
-  { name: 'বন্ধুকে', d: 'হালকা মেজাজে', paper: 'notebook', sal: 'দোস্ত …,', body: ['কী খবর? অনেকদিন কথা হয় না। …', 'সেই দিনগুলোর কথা মনে পড়ে? …', 'দেখা হবে খুব শিগগিরই।'], close: 'তোর বন্ধু' },
-  { name: 'ভালোবাসার', d: 'হৃদয়ের কথা', paper: 'rose', sal: 'প্রিয়তম …,', body: ['আজ কলম ধরেছি তোমাকে কিছু কথা বলব বলে, যা মুখে বলা হয়ে ওঠে না।', '…', 'তুমি পাশে আছো বলেই সবকিছু এত সুন্দর।'], close: 'ভালোবাসাসহ' },
-  { name: 'ধন্যবাদ', d: 'কৃতজ্ঞতা জানাতে', paper: 'leaf', sal: 'শ্রদ্ধেয় …,', body: ['আপনার সাহায্যের জন্য আন্তরিক ধন্যবাদ।', '…', 'এই উপকারের কথা আমি কখনও ভুলব না।'], close: 'বিনীত' },
-  { name: 'ক্ষমা চাওয়া', d: 'ভুল স্বীকার', paper: 'rain', sal: 'প্রিয় …,', body: ['আমার ব্যবহারে তুমি কষ্ট পেয়েছ, সেজন্য আমি সত্যিই দুঃখিত।', '…', 'আমাকে ক্ষমা করে দিও।'], close: 'ইতি' },
-  { name: 'জন্মদিনের শুভেচ্ছা', d: 'উষ্ণ কামনা', paper: 'dusk', sal: 'প্রিয় …,', body: ['জন্মদিনের অনেক অনেক শুভেচ্ছা!', '…', 'সুস্থ থেকো, হাসিখুশি থেকো — এই কামনা।'], close: 'শুভকামনায়' },
-  { name: 'অভিনন্দন', d: 'সাফল্যের খবরে', paper: 'gold', sal: 'প্রিয় …,', body: ['তোমার সাফল্যের খবর শুনে খুবই আনন্দিত হলাম।', '…'], close: 'শুভেচ্ছান্তে' },
-  { name: 'ভবিষ্যতের নিজেকে', d: 'সময়ের কাছে চিঠি', paper: 'vintage', sal: 'ভবিষ্যতের আমি,', body: ['এখন আমার জীবনে যা চলছে: …', 'আমার স্বপ্ন: …', 'জানি না তুমি সেগুলো পেরেছ কি না। তবু আশা করি, তুমি ভালো আছো।'], close: 'তোমার অতীত' },
-  { name: 'আবেদনপত্র', d: 'দাপ্তরিক নিয়মে', paper: 'classic', sal: 'জনাব,', body: ['বিষয়: …', 'সবিনয় নিবেদন এই যে, …', 'অতএব, মহোদয় অনুগ্রহপূর্বক … ব্যবস্থা করলে বাধিত থাকব।'], close: 'বিনীত নিবেদক' },
-  { name: 'নিমন্ত্রণ', d: 'অনুষ্ঠানে ডাকতে', paper: 'airmail', sal: 'প্রিয় …,', body: ['আগামী … তারিখে আমাদের বাড়িতে একটি ছোট আয়োজন করেছি।', 'তুমি এলে আমরা খুব খুশি হব।', 'সময়: …   স্থান: …'], close: 'আন্তরিক আমন্ত্রণসহ' }
-];
-function focusEnd(el) { el.focus(); const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
-function setSal(p) {
-  const w = fSal.textContent.trim().replace(/[,،]\s*$/, '').split(/\s+/).filter(Boolean); if (SALS.includes(w[0])) w.shift();
-  const n = w.join(' '); fSal.textContent = p + ' ' + n + (n && S.comma ? ',' : ''); markDirty(); focusEnd(fSal);
-}
-function setClose(p, focus = true) {
-  fClose.innerHTML = esc(p) + ',' + (S.name ? `<div>${esc(S.name)}</div>` : '<div><br></div>'); markDirty(); if (focus && !S.name) focusEnd(fClose);
-}
-function addPhrase(t) { focusEnd(fBody); insertText(t + ' '); }
-function useTpl(t, withPaper) {
-  fSal.textContent = t.sal; fBody.innerHTML = t.body.map(p => `<div>${esc(p)}</div>`).join('<div><br></div>'); setClose(t.close, false);
-  if (withPaper) { cur.pc = {}; setPaper(t.paper); } markDirty();
-}
-async function startTpl(t) {
-  if (!await confirmDiscard()) return;
-  newLetter(''); useTpl(t, true); from = 'lib'; closeDetail(); showView('app'); focusEnd(fSal);
-}
-function buildHelpers() {
-  const hp = $('#helpers'), chips = (a, id) => `<div class="chipset" id="${id}">${a.map(x => `<button type="button" class="chip" data-v="${x}">${x}</button>`).join('')}</div>`;
-  hp.innerHTML = `<h3 class="panel-h">লেখার সহায়ক</h3><div class="hl">সম্বোধন</div>${chips(SALS, 'hSal')}<div class="hl">সমাপ্তি</div>${chips(CLOSES, 'hClose')}
-    <div class="hl">বাক্যভাণ্ডার</div><select class="sel" id="hCat">${Object.keys(PHRASES).map(k => `<option>${k}</option>`).join('')}</select><div class="phr" id="hPhr"></div>
-    <div class="hl">টেমপ্লেট বসান</div><select class="sel" id="hTpl"><option value="">বেছে নিন…</option>${TPLS.map((t, i) => `<option value="${i}">${t.name}</option>`).join('')}</select>`;
-  const phr = () => { $('#hPhr').innerHTML = PHRASES[$('#hCat').value].map(t => `<button type="button">${t}</button>`).join(''); };
-  phr(); $('#hCat').onchange = phr;
-  hp.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
-  $('#hSal').onclick = e => { const b = e.target.closest('.chip'); if (b) setSal(b.dataset.v); };
-  $('#hClose').onclick = e => { const b = e.target.closest('.chip'); if (b) setClose(b.dataset.v); };
-  $('#hPhr').onclick = e => { const b = e.target.closest('button'); if (b) addPhrase(b.textContent); };
-  $('#hTpl').onchange = async e => {
-    const t = TPLS[e.target.value]; e.target.value = ''; if (!t) return;
-    if (!isEmpty() && !await ask('বর্তমান লেখার জায়গায় টেমপ্লেটের লেখা বসবে। এগোবেন?', 'বসান')) return;
-    useTpl(t, false);
-  };
-}
-
-/* কাগজের ছাঁচ ও নিজের মতো সাজানো */
-function buildPaperUI() {
-  const tiles = $('#tiles');
-  tiles.innerHTML = PAPERS.map(p => `<button class="paper-tile" type="button" data-k="${p[0]}" aria-pressed="false"><span class="sw-t" style="background:${p[2]};color:${p[3]}">আ</span><span class="tl">${p[1]}</span></button>`).join('');
-  tiles.onclick = e => { const b = e.target.closest('.paper-tile'); if (b) { setPaper(b.dataset.k); markDirty(); } };
-  const o = a => a.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
-  $('#custom').innerHTML = `
-    <label class="cf"><span>কাগজের রঙ</span><input type="color" data-pc="bg"></label>
-    <label class="cf"><span>লেখার রঙ</span><input type="color" data-pc="ink"></label>
-    <label class="cf"><span>ফ্রেমের রঙ</span><input type="color" data-pc="frameC"></label>
-    <label class="cf"><span>ফ্রেম</span><select class="sel" data-pc="frame">${o([['', 'কাগজের মতো'], ['none', 'নেই'], ['single', 'একরেখা'], ['double', 'দুই রেখা'], ['dotted', 'বিন্দু'], ['thick', 'মোটা'], ['airmail', 'এয়ারমেইল']])}</select></label>
-    <label class="cf"><span>দাগ</span><select class="sel" data-pc="rule">${o([['', 'কাগজের মতো'], ['none', 'নেই'], ['lines', 'লাইন'], ['grid', 'গ্রিড'], ['dots', 'বিন্দু']])}</select></label>
-    <label class="cf"><span>আকার</span><select class="sel" data-pc="size">${o([['a4', 'A4'], ['a5', 'A5'], ['letter', 'লেটার'], ['card', 'পোস্টকার্ড'], ['square', 'চৌকো']])}</select></label>
-    <label class="cf"><span>লেখার মাপ</span><input type="range" min="80" max="140" step="5" data-pc="fs"></label>
-    <label class="cf"><span>লাইনের ফাঁক</span><input type="range" min="150" max="260" step="10" data-pc="lh"></label>
-    <label class="cf"><span>মার্জিন</span><input type="range" min="5" max="14" step="1" data-pc="mar"></label>
-    <button class="abtn" id="pcReset" type="button">কাগজ আগের মতো করুন</button>`;
-  $('#custom').addEventListener('input', e => {
-    const el = e.target.closest('[data-pc]'); if (!el) return; const k = el.dataset.pc; let v = el.value;
-    if (['fs', 'lh', 'mar'].includes(k)) v = +v;
-    if (v === '' || (k === 'size' && v === 'a4')) delete cur.pc[k]; else cur.pc[k] = v;
-    applyPaper(); markDirty();
-  });
-  $('#pcReset').onclick = () => { cur.pc = {}; applyPaper(); markDirty(); };
-  refreshPaperUI();
-}
-function refreshPaperUI() {
-  const t = $('#tiles'); if (!t || !t.children.length) return;
-  $$('.paper-tile').forEach(b => { const on = b.dataset.k === paperStyle; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  const p = PAPERS.find(x => x[0] === paperStyle), c = cur.pc || {}, d = { bg: p[2], ink: p[3], frameC: p[5] || p[3], fs: 100, lh: 190, mar: 9, size: 'a4' };
-  $$('[data-pc]').forEach(el => { const k = el.dataset.pc; el.value = c[k] != null && c[k] !== '' ? c[k] : (k in d ? d[k] : ''); });
-}
-
-/* ফোকাস মোড · কপি */
-function exitFocus() { $('#app').classList.remove('focus'); $('#focusOff').hidden = true; }
-$('#focusBtn').addEventListener('click', () => { $('#app').classList.add('focus'); $('#focusOff').hidden = false; focusEnd(fBody); });
-$('#focusOff').addEventListener('click', exitFocus);
-$('#copyBtn').addEventListener('click', async () => {
-  const t = FLDS.map(f => f.innerText.trim()).filter(Boolean).join('\n\n'); if (!t) { toast('কপি করার মতো কিছু নেই'); return; }
-  try { await navigator.clipboard.writeText(t); toast('লেখা কপি হয়েছে'); } catch { toast('কপি করা যায়নি'); }
-});
-
-/* সেটিংস */
-const ACC = { '': [null, null, '#17171a'], forest: ['#2f6b4a', '#7fcf9f'], ocean: ['#2a5ea8', '#8fb8f5'], plum: ['#7a3f8f', '#cfa0e0'], rose: ['#b8456a', '#f19ab8'], clay: ['#9a5a32', '#e0a77c'] };
-const SCHEMA = [
-  ['রূপ', [['theme', 'রঙের ধরন', 'sel', [['auto', 'স্বয়ংক্রিয়'], ['light', 'লাইট'], ['dark', 'ডার্ক']]], ['accent', 'থিম রঙ', 'sw', Object.keys(ACC)]]],
-  ['লেখা', [['defPaper', 'নতুন চিঠির কাগজ', 'sel', PAPERS.map(p => [p[0], p[1]])], ['name', 'আমার নাম (সমাপ্তির নিচে বসবে)', 'txt'],
-    ['autoDate', 'নতুন চিঠিতে আজকের তারিখ', 'chk'], ['autoClose', 'নতুন চিঠিতে সমাপ্তি-লাইন', 'chk'], ['closeP', 'সমাপ্তির শব্দ', 'sel', CLOSES.map(x => [x, x])],
-    ['comma', 'সম্বোধনের শেষে কমা নিজে বসান', 'chk'], ['spell', 'বানান যাচাই', 'chk'],
-    ['autosave', 'স্বয়ংক্রিয় সংরক্ষণ', 'sel', [[0, 'বন্ধ'], [30, '৩০ সেকেন্ড'], [60, '১ মিনিট'], [180, '৩ মিনিট']]]]],
-  ['এক্সপোর্ট', [['pdfA4', 'PDF সবসময় A4 পাতায়', 'chk'], ['q', 'ছবির মান', 'sel', [[2, 'সাধারণ'], [3, 'উচ্চ']]]]],
-  ['নিরাপত্তা', [['lock', 'নিষ্ক্রিয় থাকলে নিজে লক হবে', 'sel', [[0, 'কখনও না'], [5, '৫ মিনিট'], [15, '১৫ মিনিট'], [30, '৩০ মিনিট']]]]]
-];
-function setThemePref(v) {
-  try { v === 'auto' ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, v); } catch {}
-  applyTheme(v === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : v);
-}
-let asT, idleT;
-function resetIdle() {
-  clearTimeout(idleT); if (!S.lock) return;
-  idleT = setTimeout(async () => {
-    if (!hasAuth()) return;
-    if (dirty && !isEmpty()) await save(true);
-    await syncNow(); if ((getPending() || []).length) { resetIdle(); return; }
-    wipeLock();
-  }, S.lock * 6e4);
-}
-['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, resetIdle, { passive: true }));
-function applySettings() {
-  const d = document.documentElement, a = ACC[S.accent] || ACC[''], dark = d.dataset.theme === 'dark';
-  ['--primary', '--on-primary', '--accent'].forEach(p => d.style.removeProperty(p));
-  if (a[0]) { const c = dark ? a[1] : a[0]; d.style.setProperty('--primary', c); d.style.setProperty('--on-primary', dark ? '#141414' : '#fff'); d.style.setProperty('--accent', c); }
-  FLDS.forEach(f => { f.spellcheck = !!S.spell; });
-  clearInterval(asT);
-  if (S.autosave) asT = setInterval(() => { if (dirty && !isEmpty() && hasAuth() && !$('#app').hidden) save(true); }, S.autosave * 1000);
-  resetIdle();
-}
-function backupOut() {
-  const u = URL.createObjectURL(new Blob([JSON.stringify(loadAll().filter(x => !x.del))], { type: 'application/json' }));
-  download(u, `chithi-backup-${stamp()}.json`); setTimeout(() => URL.revokeObjectURL(u), 4000);
-}
-async function backupIn(e) {
-  try {
-    const a = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(a)) throw 0;
-    const m = new Map(loadAll().map(x => [x.id, x])); let n = 0;
-    a.forEach(x => { if (x && x.id && (!m.has(x.id) || m.get(x.id).t < x.t)) { m.set(x.id, x); addPending(x.id); n++; } });
-    if (storeAll([...m.values()])) { updateCount(); renderLibraryIfOpen(); refreshOrganize(); syncNow(); toast(`${bn(n)} টি ফিরে এসেছে`); }
-  } catch { toast('ফাইলটি পড়া যায়নি'); }
-  e.target.value = '';
-}
-function buildSettings() {
-  const body = $('#setBody'); body.innerHTML = '';
-  const commit = () => { try { localStorage.setItem(LS_SET, JSON.stringify(S)); } catch {} applySettings(); };
-  SCHEMA.forEach(([title, rows]) => {
-    body.append(h('h4', { class: 'sh', text: title }));
-    rows.forEach(([k, label, type, opts]) => {
-      const num = typeof SD[k] === 'number', val = k === 'theme' ? (localStorage.getItem(THEME_KEY) || 'auto') : S[k]; let ctl;
-      if (type === 'chk') ctl = h('input', { type: 'checkbox', ...(S[k] ? { checked: '' } : {}), onchange: e => { S[k] = e.target.checked ? 1 : 0; commit(); } });
-      else if (type === 'txt') ctl = h('input', { type: 'text', class: 'txt', maxlength: '30', value: S[k], oninput: e => { S[k] = e.target.value.trim(); commit(); }, onkeydown: e => { if (e.key === 'Enter') e.preventDefault(); } });
-      else if (type === 'sw') ctl = h('div', { class: 'swr' }, opts.map(o => h('button', { type: 'button', class: 'swatch' + (S[k] === o ? ' sel' : ''), style: `background:${ACC[o][0] || ACC[''][2]}`, 'aria-label': o || 'ডিফল্ট',
-        onclick: () => { S[k] = o; commit(); buildSettings(); } })));
-      else { ctl = h('select', { class: 'sel', onchange: e => { if (k === 'theme') setThemePref(e.target.value); else { S[k] = num ? +e.target.value : e.target.value; commit(); } } }, opts.map(([v, l]) => new Option(l, v))); ctl.value = String(val); }
-      body.append(h(type === 'sw' ? 'div' : 'label', { class: 'sr' }, h('span', { text: label }), ctl));
-    });
-  });
-  body.append(h('h4', { class: 'sh', text: 'তথ্য' }),
-    h('div', { class: 'sr' }, h('span', { text: 'ব্যাকআপ (JSON)' }), h('div', { class: 'swr' },
-      h('button', { class: 'abtn', type: 'button', text: 'নামান', onclick: backupOut }),
-      h('label', { class: 'abtn' }, 'ফিরিয়ে আনুন', h('input', { type: 'file', accept: 'application/json,.json', hidden: '', onchange: backupIn })))),
-    h('div', { class: 'sr' }, h('span', { text: 'সেটিংস এই ডিভাইসেই থাকে' }),
-      h('button', { class: 'abtn danger', type: 'button', text: 'আগের অবস্থায় ফেরান', onclick: () => { Object.assign(S, SD); try { localStorage.removeItem(LS_SET); } catch {} applySettings(); buildSettings(); } })));
-}
-$$('.open-set').forEach(b => b.addEventListener('click', () => { closePops(); buildSettings(); $('#dlgSet').showModal(); }));
-
 /* ================= শুরু ================= */
 (function init() {
-  buildPaperUI(); buildHelpers(); applySettings();
   let d = null; try { d = JSON.parse(localStorage.getItem(LS_DRAFT)); } catch {}
   if (d && (d.id || textOf(d.sal || '') || textOf(d.body || '') || textOf(d.close || ''))) { restore(d); dirty = !!d.dirty; refreshMeta(); }
   else newLetter();
