@@ -11,7 +11,7 @@
    টোকেন — লাইট ও ডার্ক
    ===================================================================== */
 :root{
-  --font:'Noto Serif Bengali','Kalpurush','Siyam Rupali',serif;
+  --font:'Noto Serif Bengali';
   --bg:#efeeeb; --panel:#faf9f7; --panel-2:#f1f0ed; --line:rgba(24,22,18,.09);
   --text:#1a1917; --muted:#86827b;
   --primary:#17171a; --on-primary:#ffffff; --accent:#c8372d;
@@ -147,7 +147,7 @@ svg{flex:none}
 .t-lined{background:linear-gradient(to bottom,transparent 13px,rgba(120,150,190,.55) 13px) 0 0/100% 14px,#fffdf9}
 .t-night{background:#1c2130;color:#ece7df}
 .paper-tile.on .sw-t{box-shadow:0 0 0 2px var(--primary)}
-.paper-tile.on::after{content:"✓";position:absolute;top:-5px;right:calc(50% - 34px);width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;line-height:18px;text-align:center}
+.paper-tile.on::after{content:"";position:absolute;top:-3px;right:calc(50% - 30px);width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--panel)}
 
 /* কাজের প্যানেল */
 .actions{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;flex-direction:column;gap:6px;padding:10px 14px max(10px,env(safe-area-inset-bottom));
@@ -187,43 +187,37 @@ svg{flex:none}
 
 /* ---------- কাগজ ---------- */
 .sheet-wrap{display:flex;justify-content:center}
-.paper{--fs:clamp(16px,1.15vw + 11.5px,20px);--lh:calc(var(--fs) * 2);
-  position:relative;width:min(100%,794px);aspect-ratio:1055/1491;border-radius:8px;color:#2a2220;
-  padding:9% 9% 8%;font-size:var(--fs);line-height:1.9;
+.paper{--fs:calc(clamp(16px,1.15vw + 11.5px,20px) * var(--fsm,1));--lh:calc(var(--fs) * var(--lhm,1.9));--rule:color-mix(in srgb,var(--ink,#2a2220) 25%,transparent);background-color:var(--pbg,#f3f8fd);
+  position:relative;width:min(100%,var(--pw,794px));aspect-ratio:var(--ratio,1055/1491);border-radius:8px;color:var(--ink,#2a2220);
+  padding:var(--mar,9%) var(--mar,9%) calc(var(--mar,9%) - 1%);font-size:var(--fs);line-height:var(--lhm,1.9);
   box-shadow:0 0 0 1px var(--line),0 24px 60px -28px rgba(20,24,40,.35),0 2px 6px rgba(20,24,40,.08)}
-.paper.p-letter{background:#f3f8fd;padding-bottom:26%}
-.paper.p-plain,.paper.p-lined{background:#fffdf9}
-.paper.p-night{background:#1c2130;color:#ece7df}
+.paper.p-letter{padding-bottom:26%}
 .paper.exporting{box-shadow:none!important;border-radius:0!important}
 
 .deco{display:none;position:absolute;left:0;right:0;height:0;pointer-events:none;background-repeat:no-repeat;background-size:100% auto}
 .p-letter .deco{display:block}
 .deco-top{top:0;padding-top:58%;border-radius:8px 8px 0 0;
-  background-image:linear-gradient(to bottom,rgba(243,248,253,0) 52%,#f3f8fd 100%),url(../assets/letterhead.webp);
+  background-image:linear-gradient(to bottom,color-mix(in srgb,var(--pbg) 0%,transparent) 52%,var(--pbg) 100%),url(../assets/letterhead.webp);
   background-position:top}
 .deco-bottom{bottom:0;padding-top:50%;border-radius:0 0 8px 8px;
-  background-image:linear-gradient(to top,rgba(243,248,253,0) 70%,#f3f8fd 100%),url(../assets/letterhead.webp);
+  background-image:linear-gradient(to top,color-mix(in srgb,var(--pbg) 0%,transparent) 70%,var(--pbg) 100%),url(../assets/letterhead.webp);
   background-position:bottom}
 .exporting .deco{border-radius:0}
 
 .content{position:relative;z-index:1}
 .fld{outline:none;min-height:1.9em;word-break:break-word;overflow-wrap:anywhere}
 .fld div,.fld p{margin:0}
-.fld:empty::before{content:attr(data-ph);color:rgba(42,34,32,.38);pointer-events:none}
+.fld:empty::before{content:attr(data-ph);color:color-mix(in srgb,var(--ink,#2a2220) 40%,transparent);pointer-events:none}
 .p-night .fld:empty::before{color:rgba(236,231,223,.4)}
 .exporting .fld:empty::before{content:none}
 .fld ul,.fld ol{margin:.2em 0;padding-left:1.5em}
 .fld img.ic{width:1.3em;height:1.3em;vertical-align:-.28em;margin:0 .06em}
-.f-date{text-align:right;font-size:.88em;color:#4a3f3a}
+.f-date{text-align:right;font-size:.88em;color:color-mix(in srgb,var(--ink,#2a2220) 82%,transparent)}
 .p-night .f-date{color:#c9c3ba}
 .f-sal{font-weight:600;font-size:1.12em;margin-top:.7em}
 .f-body{min-height:14em;margin-top:.3em}
 .f-close{text-align:right;margin-top:1.2em}
 
-.p-lined .content{background:linear-gradient(to bottom,transparent calc(var(--lh) - 1px),rgba(120,150,190,.5) calc(var(--lh) - 1px));background-size:100% var(--lh)}
-.p-lined .fld{margin:0;line-height:var(--lh);min-height:var(--lh)}
-.p-lined .f-date{margin-bottom:var(--lh)}
-.p-lined .f-body{min-height:calc(var(--lh) * 10)}
 
 /* ---------- পপওভার ---------- */
 .pop{position:fixed;z-index:60;background:var(--panel);color:var(--text);border-radius:18px;padding:10px;max-height:min(60vh,380px);overflow:auto;
@@ -556,3 +550,86 @@ dialog p{margin:0 0 18px;line-height:1.8;font-size:17px}
 /* ড্যাশবোর্ডে ডান বিবরণ প্যানেল লাগে না */
 #lib[data-mode="dash"] .lib-detail,#lib[data-mode="dash"] #detailScrim{display:none!important}
 @media (min-width:1180px){#lib[data-mode="dash"] .lib-shell{grid-template-columns:272px minmax(0,1fr)}}
+
+/* ===== সব জায়গায় একই ফন্ট ===== */
+*,*::before,*::after{font-family:var(--font)}
+:root{--danger:#c8372d}
+:root[data-theme="dark"]{--danger:#ff7466}
+.abtn.danger,.pop-list button.danger,.kpi-note.down{color:var(--danger)}
+
+/* ===== কাগজের ফ্রেম, দাগ ও সাজ ===== */
+.frame{position:absolute;inset:3%;pointer-events:none;display:none}
+.paper[data-frame=single] .frame{display:block;border:1.5px solid var(--frameC)}
+.paper[data-frame=double] .frame{display:block;border:5px double var(--frameC)}
+.paper[data-frame=dotted] .frame{display:block;border:3px dotted var(--frameC)}
+.paper[data-frame=thick] .frame{display:block;border:8px solid var(--frameC);border-radius:6px}
+.paper[data-frame=airmail] .frame{display:block;inset:2%;border:12px solid transparent;border-image:repeating-linear-gradient(135deg,var(--frameC) 0 14px,#fff 14px 24px,#2b5fb4 24px 38px,#fff 38px 48px) 12}
+.paper[data-rule=lines] .content{background:linear-gradient(to bottom,transparent calc(var(--lh) - 1px),var(--rule) calc(var(--lh) - 1px)) 0 0/100% var(--lh)}
+.paper[data-rule=grid] .content{background:linear-gradient(var(--rule) 1px,transparent 1px) 0 0/var(--lh) var(--lh),linear-gradient(90deg,var(--rule) 1px,transparent 1px) 0 0/var(--lh) var(--lh)}
+.paper[data-rule=dots] .content{background:radial-gradient(circle,var(--rule) 1.3px,transparent 1.8px) 0 0/var(--lh) var(--lh)}
+.paper:is([data-rule=lines],[data-rule=grid],[data-rule=dots]) .fld{margin:0;line-height:var(--lh);min-height:var(--lh)}
+.paper:is([data-rule=lines],[data-rule=grid],[data-rule=dots]) .f-date{margin-bottom:var(--lh)}
+.paper:is([data-rule=lines],[data-rule=grid],[data-rule=dots]) .f-body{min-height:calc(var(--lh) * 10)}
+.p-lined,.p-notebook{--rule:rgba(110,140,190,.5)}
+.p-vintage::before,.p-dusk::before,.p-kraft::before,.p-notebook::before,.p-rain::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.p-vintage::before{background:radial-gradient(ellipse at center,transparent 55%,rgba(120,80,30,.3) 100%)}
+.p-dusk::before{background:linear-gradient(170deg,rgba(255,190,140,.4),rgba(214,120,170,.3))}
+.p-kraft::before{background:repeating-linear-gradient(90deg,rgba(0,0,0,.03) 0 2px,transparent 2px 5px)}
+.p-rain::before{background:repeating-linear-gradient(100deg,rgba(255,255,255,.35) 0 1px,transparent 1px 14px)}
+.p-notebook{padding-left:calc(var(--mar,9%) + 5%)}
+.p-notebook::before{inset:0 auto 0 9%;width:2px;background:rgba(214,70,70,.5)}
+.p-gold .fld:empty::before{color:rgba(240,223,176,.4)}
+
+/* ===== বাঁ পাশের সাইডবার (লেখার পাতা) ===== */
+.helpers{padding:14px;display:flex;flex-direction:column;gap:8px;order:-1}
+.hl{font-size:12.5px;color:var(--muted);margin-top:4px}
+.chipset{display:flex;flex-wrap:wrap;gap:6px}
+.chipset .chip{height:30px;padding:0 11px;font-size:13px}
+.phr{display:flex;flex-direction:column;gap:4px}
+.phr button{text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--text);font-size:13px;line-height:1.6;cursor:pointer}
+.phr button:hover{background:var(--line)}
+.custom{display:flex;flex-direction:column;gap:10px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.cf{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+.cf input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+.cf input[type=range]{width:55%;accent-color:var(--primary)}
+.cf .sel{height:34px;font-size:13px;max-width:55%}
+@media (max-width:1179px){#focusBtn{display:none}}
+@media (min-width:1180px){
+  .shell{grid-template-columns:300px minmax(0,794px)!important}
+  .side-left{display:flex!important;flex-direction:column;gap:14px;max-height:calc(100vh - 100px);overflow-y:auto;scrollbar-width:thin;padding:2px 2px 8px}
+  .toolbar{max-height:none!important;overflow:visible!important}
+  .helpers{order:0}
+  .actions{order:-1}
+  .sheet-wrap{grid-column:2}
+}
+.focus-off{position:fixed;top:14px;right:14px;z-index:95}
+.app.focus .appbar,.app.focus .side-left,.app.focus .actions{display:none!important}
+.app.focus .shell{grid-template-columns:minmax(0,794px)!important;padding-bottom:60px}
+.app.focus .sheet-wrap{grid-column:1}
+
+/* ===== ড্যাশবোর্ড (কাজের) ===== */
+.resume{padding:22px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.resume small{color:var(--muted)}
+.resume h2{margin:0;font-size:24px;font-weight:500;line-height:1.4}
+.resume p{margin:0 0 8px;color:var(--muted);line-height:1.8;max-width:60ch}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tpl{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--panel-2);color:var(--text);text-align:left;cursor:pointer}
+.tpl:hover{border-color:var(--muted)}
+.tpl .sw-t{width:36px;height:36px;border-radius:10px;font-size:15px;margin-bottom:4px}
+.tpl b{font-size:14.5px;font-weight:600}
+.tpl small{color:var(--muted);font-size:12px;line-height:1.5}
+.dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media (max-width:760px){.dash-grid{grid-template-columns:minmax(0,1fr)!important}}
+.chips-row{display:flex;flex-wrap:wrap;gap:8px}
+.fd{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:8px}
+
+/* ===== সেটিংস ===== */
+#dlgSet{width:min(94vw,520px);max-height:88vh}
+.sh{margin:18px 0 4px;font-size:14px;font-weight:600;color:var(--muted)}
+.sr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.sr .sel,.sr .txt{max-width:55%;min-width:0}
+.txt{height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-size:14.5px}
+.sr input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary)}
+.swr{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.swr .abtn{flex:0 0 auto;height:38px;padding:0 14px;font-size:14px}
+#dlgSet .dlg-btns{margin-top:18px}
