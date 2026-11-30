@@ -271,7 +271,7 @@ setInterval(() => { if (!document.hidden) syncNow(); }, 60000);
 const paper = $('#paper');
 const fDate = $('#fDate'), fSal = $('#fSal'), fBody = $('#fBody'), fClose = $('#fClose');
 const FLDS = [fDate, fSal, fBody, fClose];
-let cur = { id: null, folder: '', fav: false, c: null }, dirty = false, paperStyle = 'letter';
+let cur = { id: null, folder: '', fav: false, c: null }, dirty = false, paperStyle = 'letter', paperSize = 'full';
 let lastFld = fBody, savedRange = null;
 
 const PERIODS = h => h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকাল' : h < 20 ? 'সন্ধ্যা' : 'রাত';
@@ -283,13 +283,20 @@ function fmtTime(d = new Date()) {
   return `${PERIODS(h)} ${bn(h % 12 || 12)}:${m < 10 ? '০' + bn(m) : bn(m)}`;
 }
 
-function setPaper(k) {
-  paperStyle = k;
-  paper.classList.remove('p-letter', 'p-plain', 'p-lined', 'p-night'); paper.classList.add('p-' + k);
+const PAPERS = ['letter', 'plain', 'lined', 'night', 'vintage', 'torn', 'book'];
+// সংরক্ষণে মাপও কাগজের নামের সাথে থাকে: "book.small" — তাই সার্ভারে আলাদা ফিল্ড লাগে না
+function setPaper(v) {
+  const [k0, sz] = String(v || 'letter').split('.'), k = PAPERS.includes(k0) ? k0 : 'letter';
+  paperStyle = k; paperSize = sz === 'small' ? 'small' : 'full';
+  paper.classList.remove(...PAPERS.map(p => 'p-' + p), 'sz-small'); paper.classList.add('p-' + k);
+  paper.classList.toggle('sz-small', paperSize === 'small');
   $$('.paper-tile').forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $$('.size-btn').forEach(b => { const on = b.dataset.sz === paperSize; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
-$$('.paper-tile').forEach(b => b.addEventListener('click', () => { setPaper(b.dataset.k); markDirty(); }));
-const snap = () => ({ id: cur.id, date: fDate.innerHTML, sal: fSal.innerHTML, body: fBody.innerHTML, close: fClose.innerHTML, paper: paperStyle, t: Date.now(), c: cur.c || Date.now(), folder: cur.folder || '', fav: !!cur.fav });
+const paperVal = () => paperStyle + (paperSize === 'small' ? '.small' : '');
+$$('.paper-tile').forEach(b => b.addEventListener('click', () => { setPaper(b.dataset.k + (paperSize === 'small' ? '.small' : '')); markDirty(); }));
+$$('.size-btn').forEach(b => b.addEventListener('click', () => { setPaper(paperStyle + (b.dataset.sz === 'small' ? '.small' : '')); markDirty(); }));
+const snap = () => ({ id: cur.id, date: fDate.innerHTML, sal: fSal.innerHTML, body: fBody.innerHTML, close: fClose.innerHTML, paper: paperVal(), t: Date.now(), c: cur.c || Date.now(), folder: cur.folder || '', fav: !!cur.fav });
 function cleanHTML(html) { // সার্ভার থেকে আসা লেখায় স্ক্রিপ্ট/ইভেন্ট অ্যাট্রিবিউট থাকলে বাদ
   const t = document.createElement('template'); t.innerHTML = html || '';
   t.content.querySelectorAll('script,iframe,object,embed,link,meta,style,form').forEach(n => n.remove());
@@ -420,7 +427,7 @@ const SECTIONS = [
   ['লেখা', [
     { p: 'size', h: '<span class="tx">আ</span>', l: 'মাপ', t: 'লেখার মাপ' },
     { c: 'bold', h: '<span class="tx">B</span>', l: 'গাঢ়', t: 'গাঢ়' },
-    { c: 'italic', h: '<span class="tx" style="font-style:italic;font-family:serif">I</span>', l: 'বাঁকা', t: 'বাঁকা' },
+    { c: 'italic', h: '<span class="tx" style="font-style:italic;font-family:var(--font)">I</span>', l: 'বাঁকা', t: 'বাঁকা' },
     { c: 'underline', h: '<span class="tx" style="text-decoration:underline">U</span>', l: 'দাগ', t: 'নিচে দাগ' },
     { c: 'strikeThrough', h: '<span class="tx" style="text-decoration:line-through">S</span>', l: 'কাটা', t: 'মাঝ দাগ' }]],
   ['রঙ', [
@@ -1004,6 +1011,10 @@ async function exportAs(kind) {
 }
 
 /* ================= বোতামের সংযোগ ================= */
+$('#goSmall').addEventListener('click', async () => {
+  if (!await confirmDiscard()) return;
+  newLetter(''); setPaper(paperStyle + '.small'); from = 'home'; showView('app'); fSal.focus(); saveDraft();
+});
 $('#goWrite').addEventListener('click', async () => {
   if (!await confirmDiscard()) return;
   newLetter(''); from = 'home'; showView('app'); fSal.focus();
