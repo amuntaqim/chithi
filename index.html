@@ -49,6 +49,7 @@
         <button id="backBtn" class="ibtn" type="button" aria-label="ফিরে যান" title="ফিরে যান" data-ico="back"></button>
         <div class="doc"><b id="docTitle">নতুন চিঠি</b><span id="wordCount">০ শব্দ</span></div>
         <button id="themeApp" class="ibtn theme-toggle" type="button"></button>
+        <button class="ibtn open-set" type="button" data-ico="gear" aria-label="সেটিংস" title="সেটিংস"></button>
         <button id="newBtn" class="hbtn" type="button" data-ico="plus" title="নতুন চিঠি"><span class="lbl">নতুন চিঠি</span></button>
         <button id="listBtn" class="hbtn dark" type="button" data-ico="mail" title="আমার চিঠি"><span class="lbl">আমার চিঠি</span></button>
       </div>
@@ -56,13 +57,33 @@
 
     <div class="shell">
       <aside class="side-left">
+        <footer class="actions">
+          <h3 class="panel-h">চিঠি</h3>
+          <div class="btns">
+            <button id="saveBtn" class="abtn primary" type="button" data-ico="save">সংরক্ষণ</button>
+            <button id="pdfBtn" class="abtn" type="button" data-ico="down">PDF</button>
+            <button id="jpgBtn" class="abtn" type="button" data-ico="image">JPG</button>
+            <button id="copyBtn" class="abtn" type="button" data-ico="copy">কপি</button>
+            <button id="focusBtn" class="abtn" type="button" data-ico="pen">ফোকাস</button>
+            <button id="delBtn" class="abtn danger" type="button" data-ico="trash">মুছুন</button>
+          </div>
+          <div class="stat"><span id="status">অসংরক্ষিত</span><span id="syncState">—</span></div>
+        </footer>
         <div id="toolbar" class="panel toolbar" role="toolbar" aria-label="লেখার সরঞ্জাম"></div>
+        <section id="helpers" class="panel helpers" aria-label="লেখার সহায়ক"></section>
+        <section class="panel papers" aria-label="কাগজ"><h3 class="panel-h">কাগজ</h3><div id="tiles" class="tiles" role="group" aria-label="কাগজের ধরন"></div><div id="custom" class="custom"></div></section>
+        <section class="panel organize" aria-label="গুছিয়ে রাখুন">
+          <h3 class="panel-h">গুছিয়ে রাখুন</h3>
+          <label class="field"><span>ফোল্ডার</span><select id="folderSel" class="sel"></select></label>
+          <button id="favBtn" class="abtn" type="button" aria-pressed="false" data-ico="star">প্রিয় চিঠি</button>
+        </section>
       </aside>
 
       <div class="sheet-wrap">
         <article id="paper" class="paper p-letter">
           <div class="deco deco-top" aria-hidden="true"></div>
           <div class="deco deco-bottom" aria-hidden="true"></div>
+          <div class="frame" aria-hidden="true"></div>
           <div class="content">
             <div id="fDate" class="fld f-date" contenteditable="true" spellcheck="false" data-ph="তারিখ"></div>
             <div id="fSal" class="fld f-sal" contenteditable="true" spellcheck="false" data-ph="প্রিয় …,"></div>
@@ -71,35 +92,6 @@
           </div>
         </article>
       </div>
-
-      <aside class="side-right">
-        <section class="panel organize" aria-label="গুছিয়ে রাখুন">
-          <h3 class="panel-h">গুছিয়ে রাখুন</h3>
-          <label class="field"><span>ফোল্ডার</span><select id="folderSel" class="sel"></select></label>
-          <button id="favBtn" class="abtn" type="button" aria-pressed="false" data-ico="star">প্রিয় চিঠি</button>
-        </section>
-
-        <section class="panel papers" aria-label="কাগজের ধরন">
-          <h3 class="panel-h">কাগজ</h3>
-          <div class="tiles" role="group" aria-label="কাগজের ধরন">
-            <button class="paper-tile" type="button" data-k="letter" aria-pressed="true"><span class="sw-t t-letter">আ</span><span class="tl">আকাশি</span></button>
-            <button class="paper-tile" type="button" data-k="plain" aria-pressed="false"><span class="sw-t t-plain">আ</span><span class="tl">সাদা</span></button>
-            <button class="paper-tile" type="button" data-k="lined" aria-pressed="false"><span class="sw-t t-lined">আ</span><span class="tl">রুল টানা</span></button>
-            <button class="paper-tile" type="button" data-k="night" aria-pressed="false"><span class="sw-t t-night">আ</span><span class="tl">রাত</span></button>
-          </div>
-        </section>
-
-        <footer class="actions">
-          <h3 class="panel-h">চিঠি</h3>
-          <div class="btns">
-            <button id="saveBtn" class="abtn primary" type="button" data-ico="save">সংরক্ষণ</button>
-            <button id="pdfBtn" class="abtn" type="button" data-ico="down">PDF</button>
-            <button id="jpgBtn" class="abtn" type="button" data-ico="image">JPG</button>
-            <button id="delBtn" class="abtn danger" type="button" data-ico="trash">মুছুন</button>
-          </div>
-          <div class="stat"><span id="status">অসংরক্ষিত</span><span id="syncState">—</span></div>
-        </footer>
-      </aside>
     </div>
   </section>
 
@@ -128,6 +120,7 @@
         <div class="side-foot">
           <h4 class="side-h">সহায়ক</h4>
           <button id="themeLib" class="nav-item theme-toggle with-label" type="button"></button>
+          <button class="nav-item open-set" type="button"><span class="nico" data-ico="gear"></span><span class="nm">সেটিংস</span></button>
           <button id="libLock" class="nav-item" type="button"><span class="nico" data-ico="lock"></span><span class="nm">লক করুন</span></button>
         </div>
       </aside>
@@ -137,6 +130,7 @@
           <button id="libBack" class="ibtn" type="button" data-ico="back" aria-label="হোম"></button>
           <b>আমার চিঠি</b>
           <button id="themeLibBar" class="ibtn theme-toggle" type="button"></button>
+          <button class="ibtn open-set" type="button" data-ico="gear" aria-label="সেটিংস" title="সেটিংস"></button>
         </div>
 
         <div id="chips" class="chips" role="tablist" aria-label="ফোল্ডার"></div>
@@ -188,6 +182,9 @@
       </div>
     </form>
   </dialog>
+
+  <dialog id="dlgSet"><form method="dialog"><h3 class="dlg-h">সেটিংস</h3><div id="setBody"></div><div class="dlg-btns"><button class="abtn primary" value="ok">হয়েছে</button></div></form></dialog>
+  <button id="focusOff" class="hbtn dark focus-off" type="button" hidden>ফোকাস বন্ধ করুন</button>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
