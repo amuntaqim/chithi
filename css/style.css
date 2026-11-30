@@ -193,13 +193,15 @@ svg{flex:none}
 
 /* ---------- কাগজ ---------- */
 .sheet-wrap{display:flex;justify-content:center}
-.paper{--fs:clamp(16px,1.15vw + 11.5px,20px);--lh:calc(var(--fs) * 2);
+.paper{--fs:clamp(16px,1.15vw + 11.5px,20px);--lhm:1.9;--lh:calc(var(--fs) * (var(--lhm) + .1));
   position:relative;width:min(100%,794px);aspect-ratio:1055/1491;border-radius:8px;color:#2a2220;
-  padding:9% 9% 8%;font-size:var(--fs);line-height:1.9;
+  padding:9% 9% 8%;font-size:var(--fs);line-height:var(--lhm);
   box-shadow:0 0 0 1px var(--line),0 24px 60px -28px rgba(20,24,40,.35),0 2px 6px rgba(20,24,40,.08)}
 .paper.p-letter{background:#f3f8fd;padding-bottom:26%}
 .paper.p-plain,.paper.p-lined{background:#fffdf9}
 .paper.p-night{background:#1c2130;color:#ece7df}
+.paper.lh-15{--lhm:1.5}.paper.lh-23{--lhm:2.3}.paper.lh-28{--lhm:2.8}
+.pop-list button.on{background:var(--panel-2);font-weight:600}
 .paper.exporting{box-shadow:none!important;border-radius:0!important;filter:none!important}
 
 /* ---------- নতুন কাগজ: পুরোনো / ছেঁড়া / বইয়ের পাতা ---------- */
@@ -212,7 +214,7 @@ svg{flex:none}
 .paper.p-book{background-color:#f4e8c8;background-image:url(../assets/letterhead-book.webp);color:#3b2f22;padding:10% 9% 9% 13%;border-radius:3px 8px 8px 3px}
 .paper.p-book .f-date{color:#6b5a43}
 .paper.p-book .fld:empty::before{color:rgba(59,47,34,.4)}
-.p-book .f-body{text-align:justify;hyphens:auto;line-height:1.95}
+.p-book .f-body{text-align:justify;hyphens:auto;line-height:calc(var(--lhm) + .05)}
 .p-book .f-body>div,.p-book .f-body>p{text-indent:1.5em}
 .p-book .f-sal{text-align:center;font-size:1.2em;margin-bottom:.4em}
 
