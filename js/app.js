@@ -271,7 +271,7 @@ setInterval(() => { if (!document.hidden) syncNow(); }, 60000);
 const paper = $('#paper');
 const fDate = $('#fDate'), fSal = $('#fSal'), fBody = $('#fBody'), fClose = $('#fClose');
 const FLDS = [fDate, fSal, fBody, fClose];
-let cur = { id: null, folder: '', fav: false, c: null }, dirty = false, paperStyle = 'letter', paperSize = 'full';
+let cur = { id: null, folder: '', fav: false, c: null }, dirty = false, paperStyle = 'letter', paperSize = 'full', paperLH = 0;
 let lastFld = fBody, savedRange = null;
 
 const PERIODS = h => h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকাল' : h < 20 ? 'সন্ধ্যা' : 'রাত';
@@ -284,18 +284,24 @@ function fmtTime(d = new Date()) {
 }
 
 const PAPERS = ['letter', 'plain', 'lined', 'night', 'vintage', 'torn', 'book'];
-// সংরক্ষণে মাপও কাগজের নামের সাথে থাকে: "book.small" — তাই সার্ভারে আলাদা ফিল্ড লাগে না
+// সংরক্ষণে মাপ ও লাইনের ফাঁকও কাগজের নামের সাথে থাকে: "book.small.l23" — তাই সার্ভারে আলাদা ফিল্ড লাগে না
+const LHS = [[15, 'ঘন'], [19, 'সাধারণ'], [23, 'আলগা'], [28, 'অনেক আলগা']]; // 19 = আগের ডিফল্ট
 function setPaper(v) {
-  const [k0, sz] = String(v || 'letter').split('.'), k = PAPERS.includes(k0) ? k0 : 'letter';
-  paperStyle = k; paperSize = sz === 'small' ? 'small' : 'full';
-  paper.classList.remove(...PAPERS.map(p => 'p-' + p), 'sz-small'); paper.classList.add('p-' + k);
-  paper.classList.toggle('sz-small', paperSize === 'small');
+  const parts = String(v || 'letter').split('.'), k = PAPERS.includes(parts[0]) ? parts[0] : 'letter';
+  paperStyle = k; paperSize = parts.includes('small') ? 'small' : 'full';
+  const lt = parts.find(p => /^l\d+$/.test(p)), n = lt ? +lt.slice(1) : 0;
+  paperLH = LHS.some(x => x[0] === n) && n !== 19 ? n : 0;
+  paper.className = paper.className.split(/\s+/).filter(c => c && !/^(p|lh)-/.test(c) && c !== 'sz-small').join(' ');
+  paper.classList.add('p-' + k); paper.classList.toggle('sz-small', paperSize === 'small');
+  if (paperLH) paper.classList.add('lh-' + paperLH);
   $$('.paper-tile').forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $$('.size-btn').forEach(b => { const on = b.dataset.sz === paperSize; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $$('.lh-opt').forEach(b => b.classList.toggle('on', +b.dataset.v === (paperLH || 19)));
 }
-const paperVal = () => paperStyle + (paperSize === 'small' ? '.small' : '');
-$$('.paper-tile').forEach(b => b.addEventListener('click', () => { setPaper(b.dataset.k + (paperSize === 'small' ? '.small' : '')); markDirty(); }));
-$$('.size-btn').forEach(b => b.addEventListener('click', () => { setPaper(paperStyle + (b.dataset.sz === 'small' ? '.small' : '')); markDirty(); }));
+const compose = (k = paperStyle, sz = paperSize, lh = paperLH) => k + (sz === 'small' ? '.small' : '') + (lh ? '.l' + lh : '');
+const paperVal = () => compose();
+$$('.paper-tile').forEach(b => b.addEventListener('click', () => { setPaper(compose(b.dataset.k)); markDirty(); }));
+$$('.size-btn').forEach(b => b.addEventListener('click', () => { setPaper(compose(undefined, b.dataset.sz)); markDirty(); }));
 const snap = () => ({ id: cur.id, date: fDate.innerHTML, sal: fSal.innerHTML, body: fBody.innerHTML, close: fClose.innerHTML, paper: paperVal(), t: Date.now(), c: cur.c || Date.now(), folder: cur.folder || '', fav: !!cur.fav });
 function cleanHTML(html) { // সার্ভার থেকে আসা লেখায় স্ক্রিপ্ট/ইভেন্ট অ্যাট্রিবিউট থাকলে বাদ
   const t = document.createElement('template'); t.innerHTML = html || '';
@@ -436,6 +442,7 @@ const SECTIONS = [
   ['সাজানো', [
     { c: 'justifyLeft', i: 'left', l: 'বাঁয়ে', t: 'বাঁয়ে' }, { c: 'justifyCenter', i: 'center', l: 'মাঝে', t: 'মাঝে' },
     { c: 'justifyRight', i: 'right', l: 'ডানে', t: 'ডানে' }, { c: 'justifyFull', i: 'justify', l: 'সমান', t: 'দুই পাশে সমান' },
+    { p: 'lh', h: '<svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M5 5v14M5 5 3.3 6.7M5 5l1.7 1.7M5 19l-1.7-1.7M5 19l1.7-1.7"/></svg>', l: 'লাইন ফাঁক', t: 'লাইনের ফাঁক' },
     { c: 'insertUnorderedList', i: 'ul', l: 'বুলেট', t: 'বুলেট তালিকা' }, { c: 'insertOrderedList', i: 'ol', l: 'ক্রমিক', t: 'ক্রমিক তালিকা' }]],
   ['যোগ করুন', [
     { a: 'date', i: 'calendar', l: 'তারিখ', t: 'আজকের তারিখ বসান' },
@@ -473,6 +480,7 @@ makePop('color', 'pop-colors', COLORS.map(c => `<button type="button" class="swa
 makePop('mark', 'pop-colors', MARKS.map(c => c === 'none'
   ? `<button type="button" class="swatch none" data-c="none" aria-label="হাইলাইট নেই"></button>`
   : `<button type="button" class="swatch" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join(''));
+makePop('lh', 'pop-list', LHS.map(([v, n]) => `<button type="button" class="lh-opt" data-v="${v}">${n}</button>`).join(''));
 makePop('icons', 'pop-icons', STICKERS.map(([n, s], i) => `<button type="button" data-i="${i}" title="${n}" aria-label="${n}">${svgWrap(s)}</button>`).join(''));
 
 pops.size.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { applySize(+b.dataset.m); closePops(); } });
@@ -484,6 +492,7 @@ pops.mark.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   cmd('hiliteColor', b.dataset.c === 'none' ? 'transparent' : b.dataset.c); closePops();
 });
+pops.lh.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setPaper(compose(undefined, undefined, +b.dataset.v === 19 ? 0 : +b.dataset.v)); markDirty(); closePops(); } });
 pops.icons.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { insertSticker(STICKERS[+b.dataset.i][1]); closePops(); } });
 setPaper('letter');
 
@@ -1013,7 +1022,7 @@ async function exportAs(kind) {
 /* ================= বোতামের সংযোগ ================= */
 $('#goSmall').addEventListener('click', async () => {
   if (!await confirmDiscard()) return;
-  newLetter(''); setPaper(paperStyle + '.small'); from = 'home'; showView('app'); fSal.focus(); saveDraft();
+  newLetter(''); setPaper(compose(undefined, 'small')); from = 'home'; showView('app'); fSal.focus(); saveDraft();
 });
 $('#goWrite').addEventListener('click', async () => {
   if (!await confirmDiscard()) return;
