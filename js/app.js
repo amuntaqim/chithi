@@ -46,6 +46,9 @@ const UI = {
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   home:'<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  grid:'<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+  flame:'<path d="M12 3c.6 3.2 4.5 5 4.5 9.6a4.5 4.5 0 0 1-9 0c0-1.7.8-2.8 1.7-3.8.4 1.3 1.1 1.8 1.8 1.8C11 8.8 10.7 5.6 12 3z"/>',
+  chevR:'<path d="m9 6 6 6-6 6"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'
@@ -70,7 +73,7 @@ function applyTheme(t) {
 function syncThemeColor() {
   if (!themeMeta) return;
   const inHome = !$('#home').hidden, dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  themeMeta.content = inHome ? '#2f86e3' : (dark ? '#121214' : '#efeeeb');
+  themeMeta.content = inHome ? '#16301f' : (dark ? '#121214' : '#efeeeb');
 }
 $$('.theme-toggle').forEach(b => b.addEventListener('click', () => {
   const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -633,7 +636,7 @@ function visibleLetters(fm) {
   return L;
 }
 
-function setFilter(f) { lib.f = f; renderLibrary(); }
+function setFilter(f) { if (f === 'dash') closeDetail(); lib.f = f; renderLibrary(); }
 function navItem({ f, icon, label, count, color, onMore }) {
   const row = h('div', {
     class: 'nav-item' + (lib.f === f ? ' active' : ''), role: 'button', tabindex: '0',
@@ -641,7 +644,7 @@ function navItem({ f, icon, label, count, color, onMore }) {
     onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFilter(f); } }
   },
     color ? h('span', { class: 'fdot', style: `background:${color}` }) : h('span', { class: 'nico', html: ico(icon) }),
-    h('span', { class: 'nm', text: label }), h('span', { class: 'n', text: bn(count) }));
+    h('span', { class: 'nm', text: label }), count == null ? null : h('span', { class: 'n', text: bn(count) }));
   if (onMore) row.append(h('button', { class: 'more', type: 'button', 'aria-label': 'আরও', html: ico('more'), onclick: e => { e.stopPropagation(); onMore(e.currentTarget); } }));
   return row;
 }
@@ -674,12 +677,13 @@ function folderMenu(f, anchor) {
 
 function renderLibrary() {
   const L = live(), folders = liveFolders().sort(byName), fm = new Map(folders.map(f => [f.id, f]));
-  if (lib.f !== 'all' && lib.f !== 'fav' && lib.f !== 'none' && !fm.has(lib.f)) lib.f = 'all';
+  if (!['all', 'fav', 'none', 'dash'].includes(lib.f) && !fm.has(lib.f)) lib.f = 'all';
   const counts = new Map(); L.forEach(x => { const k = effFolder(x, fm); counts.set(k, (counts.get(k) || 0) + 1); });
 
   // বাঁ পাশের মেনু
   const navMain = $('#navMain'); navMain.innerHTML = '';
   navMain.append(
+    navItem({ f: 'dash', icon: 'grid', label: 'ড্যাশবোর্ড', count: null }),
     navItem({ f: 'all', icon: 'layers', label: 'সব চিঠি', count: L.length }),
     navItem({ f: 'fav', icon: 'star', label: 'প্রিয়', count: L.filter(x => x.fav).length }),
     navItem({ f: 'none', icon: 'inbox', label: 'ফোল্ডারহীন', count: counts.get('') || 0 }));
@@ -690,51 +694,22 @@ function renderLibrary() {
 
   // ছোট স্ক্রিনের চিপ
   const chips = $('#chips'); chips.innerHTML = '';
-  [['all', 'সব চিঠি'], ['fav', 'প্রিয়'], ['none', 'ফোল্ডারহীন'], ...folders.map(f => [f.id, f.name])].forEach(([k, l]) =>
+  [['dash', 'ড্যাশবোর্ড'], ['all', 'সব চিঠি'], ['fav', 'প্রিয়'], ['none', 'ফোল্ডারহীন'], ...folders.map(f => [f.id, f.name])].forEach(([k, l]) =>
     chips.append(h('button', { type: 'button', class: 'chip' + (lib.f === k ? ' on' : ''), text: l, onclick: () => setFilter(k) })));
   chips.append(h('button', { type: 'button', class: 'chip add', text: '＋ ফোল্ডার', onclick: createFolderFlow }));
+
+  // ড্যাশবোর্ড মোড
+  const dash = lib.f === 'dash';
+  $('#lib').dataset.mode = dash ? 'dash' : 'list';
+  $('#dashView').hidden = !dash; $('#listView').hidden = dash;
+  if (dash) { renderDashboard(L, folders, fm, counts); return; }
 
   // শিরোনাম
   $('#libTitle').textContent = lib.f === 'all' ? 'সব চিঠি' : lib.f === 'fav' ? 'প্রিয় চিঠি' : lib.f === 'none' ? 'ফোল্ডারহীন চিঠি' : fm.get(lib.f).name;
   $('#libCrumb').textContent = fm.has(lib.f) ? 'ফোল্ডার' : 'লাইব্রেরি';
 
-  renderTop(L, fm, counts);
   renderCards(visibleLetters(fm), fm, L.length);
   renderDetail();
-}
-
-function renderTop(L, fm, counts) {
-  const box = $('#libTop'); box.innerHTML = '';
-  if (lib.f !== 'all' || lib.q.trim()) return;
-  const folders = [...fm.values()].sort(byName);
-
-  const row = h('div', { class: 'fold-row' });
-  folders.forEach(f => row.append(h('button', { class: 'fold', type: 'button', onclick: () => setFilter(f.id) },
-    h('span', { class: 'fold-ico', html: folderSVG(f.color) }), h('b', { text: f.name }), h('small', { text: `${bn(counts.get(f.id) || 0)} টি চিঠি` }))));
-  row.append(h('button', { class: 'fold add', type: 'button', onclick: createFolderFlow },
-    h('span', { class: 'fold-ico plus', html: ico('plus') }), h('b', { text: 'নতুন ফোল্ডার' }), h('small', { text: 'গুছিয়ে রাখুন' })));
-  box.append(h('section', { class: 'panel shortcut' }, h('div', { class: 'sec-h' }, h('h2', { text: 'ফোল্ডার' }), h('span', { text: `${bn(folders.length)} টি` })), row));
-
-  if (!L.length) return;
-  // সাপ্তাহিক লেখা (শেষ ৮ সপ্তাহ)
-  const DAY = 864e5, now = Date.now(), weeks = Array(8).fill(0), d0 = new Date();
-  let month = 0;
-  L.forEach(x => {
-    const at = x.c || x.t, age = Math.floor((now - at) / (7 * DAY));
-    if (age >= 0 && age < 8) weeks[7 - age]++;
-    const d = new Date(at); if (d.getMonth() === d0.getMonth() && d.getFullYear() === d0.getFullYear()) month++;
-  });
-  const max = Math.max(1, ...weeks);
-  const bars = h('div', { class: 'bars' }, weeks.map((n, i) =>
-    h('i', { class: i === 7 ? 'now' : '', style: `height:${Math.max(6, Math.round(n / max * 100))}%`, title: `${bn(n)} টি` })));
-  const filed = L.filter(x => effFolder(x, fm)).length, pct = Math.round(filed / L.length * 100);
-  box.append(h('div', { class: 'stats' },
-    h('section', { class: 'panel stat-card' }, h('div', { class: 'sec-h' }, h('h2', { text: 'লেখার ধারা' }), h('span', { text: 'শেষ ৮ সপ্তাহ' })),
-      bars, h('p', { class: 'stat-note', text: `এই মাসে ${bn(month)} টি চিঠি লেখা হয়েছে · মোট ${bn(L.length)} টি` })),
-    h('section', { class: 'panel stat-card donut-card' }, h('div', { class: 'sec-h' }, h('h2', { text: 'গোছানো চিঠি' })),
-      h('div', { class: 'donut-wrap' },
-        h('div', { class: 'donut', style: `--p:${pct}` }, h('b', { text: `${bn(pct)}%` })),
-        h('p', { class: 'stat-note', text: `${bn(filed)} / ${bn(L.length)} টি চিঠি ফোল্ডারে আছে` })))));
 }
 
 function renderCards(list, fm, total) {
@@ -823,6 +798,99 @@ function renderDetail() {
         onclick: () => { const c = duplicateLetter(s.id); if (c) { updateCount(); lib.sel = c.id; renderLibrary(); toast('কপি তৈরি হয়েছে'); } } })));
 }
 
+/* ================= ড্যাশবোর্ড ================= */
+const DAY_MS = 864e5;
+const dayIdx = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
+const dayDate = idx => { const u = new Date(idx * DAY_MS); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); };
+function greeting(d = new Date()) {
+  const hr = d.getHours();
+  return hr < 5 ? 'শুভ রাত্রি' : hr < 12 ? 'শুভ সকাল' : hr < 15 ? 'শুভ দুপুর' : hr < 18 ? 'শুভ বিকেল' : hr < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি';
+}
+function renderDashboard(L, folders, fm, counts) {
+  const box = $('#dashView'); box.innerHTML = '';
+  const now = new Date(), today = dayIdx(now), created = x => new Date(x.c || x.t);
+
+  box.append(h('header', { class: 'dash-head' },
+    h('div', { class: 'dash-title' }, h('small', { text: fmtDate(now) }), h('h1', { text: greeting(now) })),
+    h('button', { class: 'hbtn dark', type: 'button', html: ico('plus') + '<span class="lbl">নতুন চিঠি</span>', onclick: () => startNew('') })));
+
+  if (!L.length) {
+    box.append(h('section', { class: 'panel dash-empty' }, h('span', { html: ico('mail') }), h('b', { text: 'এখনও কোনো চিঠি লেখা হয়নি' }),
+      h('p', { text: 'প্রথম চিঠিটি লিখে সংরক্ষণ করলেই এখানে আপনার লেখার হিসাব, অভ্যাস আর ফোল্ডার দেখা যাবে।' }),
+      h('button', { class: 'hbtn dark', type: 'button', text: 'চিঠি লিখুন', onclick: () => startNew('') })));
+    return;
+  }
+
+  // ---- সংখ্যা
+  const words = L.reduce((n, x) => n + plain(x).words, 0), favs = L.filter(x => x.fav).length;
+  const ym = d => d.getFullYear() * 12 + d.getMonth(), cm = ym(now);
+  const thisMonth = L.filter(x => ym(created(x)) === cm).length, lastMonth = L.filter(x => ym(created(x)) === cm - 1).length;
+  const diff = thisMonth - lastMonth;
+  const kpi = (icon, label, value, note, tone = '') => h('div', { class: 'kpi panel' },
+    h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-ico', html: ico(icon) }), h('small', { text: label })),
+    h('b', { text: value }), h('em', { class: 'kpi-note ' + tone, text: note }));
+  box.append(h('div', { class: 'kpis' },
+    kpi('mail', 'মোট চিঠি', bn(L.length), `${bn(folders.length)} টি ফোল্ডারে গোছানো`),
+    kpi('paper', 'মোট শব্দ', bn(words), `গড়ে ${bn(Math.round(words / L.length))} শব্দ প্রতি চিঠি`),
+    kpi('star', 'প্রিয় চিঠি', bn(favs), `মোট চিঠির ${bn(Math.round(favs / L.length * 100))}%`),
+    kpi('calendar', 'এই মাসে', bn(thisMonth),
+      diff > 0 ? `↑ গত মাসের চেয়ে ${bn(diff)} টি বেশি` : diff < 0 ? `↓ গত মাসের চেয়ে ${bn(-diff)} টি কম` : 'গত মাসের সমান', diff > 0 ? 'up' : diff < 0 ? 'down' : '')));
+
+  // ---- সাপ্তাহিক ধারা (শেষ ১২ সপ্তাহ)
+  const weeks = Array(12).fill(0);
+  L.forEach(x => { const age = Math.floor((today - dayIdx(created(x))) / 7); if (age >= 0 && age < 12) weeks[11 - age]++; });
+  const wmax = Math.max(1, ...weeks), wsum = weeks.reduce((a, b) => a + b, 0);
+  const activity = h('section', { class: 'panel dcard' },
+    h('div', { class: 'sec-h' }, h('h2', { text: 'লেখার ধারা' }), h('span', { text: `শেষ ১২ সপ্তাহে ${bn(wsum)} টি` })),
+    h('div', { class: 'chart' }, weeks.map((n, i) => h('div', { class: 'col' + (i === 11 ? ' now' : ''), title: `${bn(n)} টি চিঠি` },
+      h('span', { class: 'v', text: n ? bn(n) : '' }), h('i', { style: `height:${n ? Math.max(8, Math.round(n / wmax * 100)) : 3}%` })))),
+    h('div', { class: 'axis' }, h('span', { text: '১২ সপ্তাহ আগে' }), h('span', { text: 'এই সপ্তাহ' })));
+
+  // ---- অভ্যাস: স্ট্রিক ও হিটম্যাপ
+  const act = new Map();
+  L.forEach(x => { const a = dayIdx(created(x)), b = dayIdx(new Date(x.t)); act.set(a, (act.get(a) || 0) + 1); if (b !== a) act.set(b, (act.get(b) || 0) + 1); });
+  let streak = 0, d = act.has(today) ? today : today - 1;
+  while (act.has(d)) { streak++; d--; }
+  const ds = [...act.keys()].sort((a, b) => a - b); let best = 0, run = 0;
+  ds.forEach((k, i) => { run = i && k === ds[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run); });
+  const WEEKS = 16, start = today - now.getDay() - (WEEKS - 1) * 7, cells = [];
+  for (let c = 0; c < WEEKS; c++) for (let r = 0; r < 7; r++) {
+    const idx = start + c * 7 + r, n = act.get(idx) || 0;
+    cells.push(idx > today ? h('i', { class: 'cell fut' }) : h('i', { class: 'cell l' + (n >= 3 ? 3 : n), title: `${fmtDate(dayDate(idx))} — ${bn(n)} টি` }));
+  }
+  const habit = h('section', { class: 'panel dcard' },
+    h('div', { class: 'sec-h' }, h('h2', { text: 'লেখার অভ্যাস' }), h('span', { text: `সর্বোচ্চ ${bn(best)} দিন টানা` })),
+    h('div', { class: 'streak' }, h('span', { class: 'flame', html: ico('flame') }), h('b', { text: bn(streak) }), h('span', { text: streak ? 'দিন টানা লেখা' : 'আজ একটি চিঠি লিখে শুরু করুন' })),
+    h('div', { class: 'heat', role: 'img', 'aria-label': 'শেষ ১৬ সপ্তাহের লেখার ক্যালেন্ডার' }, cells),
+    h('div', { class: 'legend' }, h('span', { text: 'কম' }), h('i', { class: 'cell l0' }), h('i', { class: 'cell l1' }), h('i', { class: 'cell l2' }), h('i', { class: 'cell l3' }), h('span', { text: 'বেশি' })));
+
+  // ---- সাম্প্রতিক চিঠি
+  const recent = [...L].sort((a, b) => b.t - a.t).slice(0, 5);
+  const recentCard = h('section', { class: 'panel dcard' },
+    h('div', { class: 'sec-h' }, h('h2', { text: 'সাম্প্রতিক চিঠি' }), h('button', { class: 'link', type: 'button', text: 'সব দেখুন', onclick: () => setFilter('all') })),
+    h('div', { class: 'rec-list' }, recent.map(s => {
+      const p = plain(s), f = fm.get(effFolder(s, fm));
+      return h('button', { class: 'rec', type: 'button', onclick: () => openLetter(s.id) },
+        h('span', { class: 'rec-ico', html: ico('mail') }),
+        h('span', { class: 'rec-t' }, h('b', { text: p.title }), h('small', { text: p.body || p.close || '—' })),
+        h('span', { class: 'rec-m' }, f ? h('span', { class: 'badge' }, h('i', { style: `background:${f.color}` }), f.name) : null, h('small', { text: fmtDate(new Date(s.t)) })),
+        h('span', { class: 'rec-go', html: ico('chevR') }));
+    })));
+
+  // ---- ফোল্ডারের ভাগ
+  const rows = folders.map(f => ({ id: f.id, name: f.name, color: f.color, n: counts.get(f.id) || 0 }));
+  if (counts.get('')) rows.push({ id: 'none', name: 'ফোল্ডারহীন', color: 'var(--muted)', n: counts.get('') });
+  const fmax = Math.max(1, ...rows.map(r => r.n));
+  const folderCard = h('section', { class: 'panel dcard' },
+    h('div', { class: 'sec-h' }, h('h2', { text: 'ফোল্ডার' }), h('button', { class: 'link', type: 'button', text: '＋ নতুন', onclick: createFolderFlow })),
+    rows.length ? h('div', { class: 'fbars' }, rows.map(r => h('button', { class: 'fbar', type: 'button', onclick: () => setFilter(r.id) },
+      h('span', { class: 'fb-top' }, h('i', { style: `background:${r.color}` }), h('b', { text: r.name }), h('small', { text: `${bn(r.n)} টি` })),
+      h('span', { class: 'fb-track' }, h('em', { style: `width:${Math.max(4, Math.round(r.n / fmax * 100))}%;background:${r.color}` })))))
+      : h('p', { class: 'dash-note', text: 'চিঠি গুছিয়ে রাখতে ফোল্ডার বানান — যেমন “বন্ধুদের”, “পুরোনো দিন”।' }));
+
+  box.append(h('div', { class: 'dash-grid' }, activity, habit, recentCard, folderCard));
+}
+
 /* খোলা / নতুন */
 async function openLetter(id) {
   const s = live().find(x => x.id === id); if (!s) return;
@@ -836,6 +904,8 @@ async function startNew(folder) {
 function openLibrary() {
   closePops(); showView('lib'); renderLibrary(); syncNow();
 }
+function openDashboard() { lib.f = 'dash'; openLibrary(); }
+function openLetters() { if (lib.f === 'dash') lib.f = 'all'; openLibrary(); }
 
 /* লাইব্রেরির বোতাম ও শর্টকাট */
 $('#libSearch').addEventListener('input', e => { lib.q = e.target.value; renderLibrary(); });
@@ -934,10 +1004,14 @@ async function exportAs(kind) {
 }
 
 /* ================= বোতামের সংযোগ ================= */
-$('#goWrite').addEventListener('click', () => { from = 'home'; showView('app'); });
-$('#goList').addEventListener('click', openLibrary);
+$('#goWrite').addEventListener('click', async () => {
+  if (!await confirmDiscard()) return;
+  newLetter(''); from = 'home'; showView('app'); fSal.focus();
+});
+$('#goDash').addEventListener('click', openDashboard);
+$('#goList').addEventListener('click', openLetters);
 $('#backBtn').addEventListener('click', () => { if (from === 'lib') openLibrary(); else showView('home'); });
-$('#listBtn').addEventListener('click', openLibrary);
+$('#listBtn').addEventListener('click', openLetters);
 $('#newBtn').addEventListener('click', async () => {
   if (!await confirmDiscard()) return;
   newLetter(cur.folder); fSal.focus(); toast('নতুন চিঠি');
